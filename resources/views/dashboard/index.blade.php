@@ -33,6 +33,20 @@
                 <div><strong>Unit Posyandu</strong><div class="text-muted small">Atur pos dan wilayah layanan</div></div>
             </a>
         </div>
+        <div class="col-md-4">
+            <a href="{{ route('pengukuran.index') }}" class="card quick">
+                <span class="ico"><i class="bi bi-activity"></i></span>
+                <div><strong>Pengukuran Gizi</strong><div class="text-muted small">Catat pertumbuhan dan status gizi balita</div></div>
+            </a>
+        </div>
+        @if (auth()->user()->role === 'admin')
+            <div class="col-md-4">
+                <a href="{{ route('menu-mpasi.index') }}" class="card quick">
+                    <span class="ico warm"><i class="bi bi-egg-fried"></i></span>
+                    <div><strong>Menu MPASI</strong><div class="text-muted small">Kelola rekomendasi dan resep menu MPASI</div></div>
+                </a>
+            </div>
+        @endif
     </div>
 @else
     <div class="card"><div class="empty">

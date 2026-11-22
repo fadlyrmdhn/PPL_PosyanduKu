@@ -3,6 +3,7 @@
 @section('content')
 @php $kelas = $balita->jenis_kelamin === 'L' ? 'boy' : 'girl'; @endphp
 <x-page-head title="Detail Balita">
+    <a href="{{ route('pengukuran.index', ['balita_id' => $balita->id]) }}" class="btn btn-primary"><i class="bi bi-activity"></i> Riwayat Pengukuran</a>
     <a href="{{ route('balita.edit', $balita) }}" class="btn btn-success"><i class="bi bi-pencil"></i> Ubah</a>
     <a href="{{ route('balita.index') }}" class="btn btn-light border"><i class="bi bi-arrow-left"></i> Kembali</a>
 </x-page-head>
