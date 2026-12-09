@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Imunisasi extends Model
 {
@@ -36,5 +37,10 @@ class Imunisasi extends Model
     public function pencatat(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_user');
+    }
+
+    public function kipi(): HasMany
+    {
+        return $this->hasMany(Kipi::class, 'id_imunisasi');
     }
 }
