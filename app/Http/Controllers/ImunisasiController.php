@@ -123,6 +123,10 @@ class ImunisasiController extends Controller
 
     public function destroy(Imunisasi $imunisasi)
     {
+        if ($imunisasi->kipi()->exists()) {
+            return back()->with('error', 'Catatan imunisasi tidak dapat dihapus karena sudah memiliki data KIPI.');
+        }
+
         $idBalita = $imunisasi->id_balita;
         $idVaksin = $imunisasi->id_vaksin;
 
