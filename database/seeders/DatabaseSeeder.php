@@ -55,6 +55,7 @@ class DatabaseSeeder extends Seeder
         $this->call(StokVitaminObatSeeder::class);
         $this->call(VaksinSeeder::class);
         $this->call(StandarAntropometriSeeder::class);
+        $this->call(IbuHamilSeeder::class);
 
         // Data contoh (kader, jadwal, pengukuran, imunisasi, MPASI). Harus dipanggil terakhir.
         $this->call(DemoSeeder::class);
