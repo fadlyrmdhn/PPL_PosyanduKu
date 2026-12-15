@@ -1,7 +1,11 @@
 @extends('layouts.app')
 @section('title', 'Artikel Edukasi')
 @section('content')
-<x-page-head title="Artikel Edukasi" subtitle="Bacaan seputar kesehatan ibu dan anak untuk orang tua/wali." />
+<x-page-head title="Artikel Edukasi" :subtitle="$pengelola ? 'Kelola artikel edukasi kesehatan untuk orang tua/wali.' : 'Bacaan seputar kesehatan ibu dan anak untuk orang tua/wali.'">
+    @if ($pengelola)
+        <a href="{{ route('artikel-edukasi.create') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Tambah Artikel</a>
+    @endif
+</x-page-head>
 
 <form method="GET" class="filter-bar row g-2">
     <div class="col-md-6 search-wrap">
@@ -21,27 +25,75 @@
     </div>
 </form>
 
-<div class="row g-3">
-    @forelse ($artikel as $a)
-        <div class="col-md-6 col-xl-4">
-            <div class="card h-100 position-relative">
-                <div class="card-body d-flex flex-column">
-                    <div class="d-flex align-items-center gap-2 mb-3">
-                        <span class="avatar teal"><i class="bi {{ $a->kategoriIkon() }}"></i></span>
-                        <span class="pk-badge teal">{{ $a->kategoriLabel() }}</span>
-                    </div>
-                    <h6 class="mb-2"><a href="{{ route('artikel-edukasi.show', $a) }}" class="text-decoration-none text-reset stretched-link">{{ $a->judul }}</a></h6>
-                    <p class="text-muted small flex-grow-1 mb-3">{{ $a->ringkasanTampil() }}</p>
-                    <div class="text-muted small">
-                        <i class="bi bi-calendar-event"></i> {{ $a->tanggalPublikasiLabel() }}
-                        &middot; <i class="bi bi-clock"></i> {{ $a->waktuBaca() }} menit baca
+@if ($pengelola)
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr><th>Artikel</th><th>Kategori</th><th>Tgl. Publikasi</th><th>Status</th><th class="text-end">Aksi</th></tr>
+                </thead>
+                <tbody>
+                @forelse ($artikel as $a)
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar teal"><i class="bi {{ $a->kategoriIkon() }}"></i></span>
+                                <div>
+                                    <a href="{{ route('artikel-edukasi.show', $a) }}" class="fw-semibold text-decoration-none">{{ $a->judul }}</a>
+                                    <div class="text-muted small">{{ $a->ringkasanTampil(80) }}</div>
+                                    <div class="text-muted small">Oleh {{ $a->penulis?->nama ?? '-' }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="pk-badge teal">{{ $a->kategoriLabel() }}</span></td>
+                        <td class="text-nowrap">{{ $a->tanggalPublikasiLabel() }}</td>
+                        <td>
+                            @if ($a->isDipublikasikan())
+                                <span class="pk-badge teal"><i class="bi bi-check-circle"></i> Dipublikasikan</span>
+                            @else
+                                <span class="pk-badge warm"><i class="bi bi-pencil-square"></i> Draft</span>
+                            @endif
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ route('artikel-edukasi.show', $a) }}" class="btn btn-sm btn-outline-secondary btn-icon" title="Detail"><i class="bi bi-eye"></i></a>
+                            <a href="{{ route('artikel-edukasi.edit', $a) }}" class="btn btn-sm btn-outline-primary btn-icon" title="Ubah"><i class="bi bi-pencil"></i></a>
+                            <form action="{{ route('artikel-edukasi.destroy', $a) }}" method="POST" class="d-inline"
+                                  onsubmit="return confirm('Hapus artikel ini?')">
+                                @csrf @method('DELETE')
+                                <button class="btn btn-sm btn-outline-danger btn-icon" title="Hapus"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5"><div class="empty"><i class="bi bi-journal-text"></i>Belum ada artikel edukasi.</div></td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+@else
+    <div class="row g-3">
+        @forelse ($artikel as $a)
+            <div class="col-md-6 col-xl-4">
+                <div class="card h-100 position-relative">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <span class="avatar teal"><i class="bi {{ $a->kategoriIkon() }}"></i></span>
+                            <span class="pk-badge teal">{{ $a->kategoriLabel() }}</span>
+                        </div>
+                        <h6 class="mb-2"><a href="{{ route('artikel-edukasi.show', $a) }}" class="text-decoration-none text-reset stretched-link">{{ $a->judul }}</a></h6>
+                        <p class="text-muted small flex-grow-1 mb-3">{{ $a->ringkasanTampil() }}</p>
+                        <div class="text-muted small">
+                            <i class="bi bi-calendar-event"></i> {{ $a->tanggalPublikasiLabel() }}
+                            &middot; <i class="bi bi-clock"></i> {{ $a->waktuBaca() }} menit baca
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-    @empty
-        <div class="col-12"><div class="card"><div class="empty"><i class="bi bi-journal-text"></i>Belum ada artikel edukasi.</div></div></div>
-    @endforelse
-</div>
+        @empty
+            <div class="col-12"><div class="card"><div class="empty"><i class="bi bi-journal-text"></i>Belum ada artikel edukasi.</div></div></div>
+        @endforelse
+    </div>
+@endif
 <div class="mt-3">{{ $artikel->links() }}</div>
 @endsection

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ArtikelEdukasi;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,9 +13,23 @@ class ArtikelEdukasiTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const ISI_VALID = 'Isi artikel edukasi yang cukup panjang untuk lolos validasi.';
+
     private function akun(string $role, array $ubah = []): User
     {
         return User::factory()->role($role)->create($ubah);
+    }
+
+    private function dataValid(array $ubah = []): array
+    {
+        return $ubah + [
+            'judul' => 'Memulai MPASI',
+            'kategori' => 'mpasi',
+            'ringkasan' => 'Panduan singkat memulai MPASI.',
+            'isi' => self::ISI_VALID,
+            'tanggal_publikasi' => '2026-11-24T08:30',
+            'status' => 'dipublikasikan',
+        ];
     }
 
     // ------------------------------------------------------------ model dan scope
@@ -93,6 +108,17 @@ class ArtikelEdukasiTest extends TestCase
             ->assertDontSee('Tambah Artikel')->assertDontSee('Dibaca');
     }
 
+    public function test_admin_dan_kader_melihat_draft_dan_tombol_tambah(): void
+    {
+        ArtikelEdukasi::factory()->create(['judul' => 'Sudah Terbit']);
+        ArtikelEdukasi::factory()->draft()->create(['judul' => 'Masih Draft']);
+
+        foreach (['admin', 'kader'] as $role) {
+            $this->actingAs($this->akun($role))->get(route('artikel-edukasi.index'))
+                ->assertOk()->assertSee('Sudah Terbit')->assertSee('Masih Draft')->assertSee('Tambah Artikel');
+        }
+    }
+
     public function test_detail_draft_ditolak_untuk_orang_tua_tetapi_boleh_untuk_pengelola(): void
     {
         $terbit = ArtikelEdukasi::factory()->create();
@@ -107,7 +133,157 @@ class ArtikelEdukasiTest extends TestCase
         }
     }
 
+    public function test_orang_tua_tidak_dapat_mengelola_artikel(): void
+    {
+        $draft = ArtikelEdukasi::factory()->draft()->create();
+
+        $this->actingAs($this->akun('orang_tua'));
+
+        $this->get(route('artikel-edukasi.create'))->assertForbidden();
+        $this->post(route('artikel-edukasi.store'), $this->dataValid())->assertForbidden();
+        $this->get(route('artikel-edukasi.edit', $draft))->assertForbidden();
+        $this->put(route('artikel-edukasi.update', $draft), $this->dataValid())->assertForbidden();
+        $this->delete(route('artikel-edukasi.destroy', $draft))->assertForbidden();
+
+        $this->assertDatabaseCount('artikel_edukasi', 1);
+        $this->assertSame('draft', $draft->fresh()->status);
+    }
+
+    public function test_admin_dan_kader_dapat_membuka_form_tambah_dan_ubah(): void
+    {
+        $artikel = ArtikelEdukasi::factory()->create(['judul' => 'Untuk Diubah']);
+
+        foreach (['admin', 'kader'] as $role) {
+            $this->actingAs($this->akun($role));
+            $this->get(route('artikel-edukasi.create'))->assertOk()->assertSee('Tambah Artikel Edukasi');
+            $this->get(route('artikel-edukasi.edit', $artikel))->assertOk()->assertSee('Untuk Diubah');
+        }
+    }
+
     // ----------------------------------------------------------------- CRUD
+
+    public function test_admin_dapat_menambah_artikel_lengkap(): void
+    {
+        $admin = $this->akun('admin');
+
+        $this->actingAs($admin)->post(route('artikel-edukasi.store'), $this->dataValid())
+            ->assertRedirect(route('artikel-edukasi.index'))
+            ->assertSessionHas('success', 'Data artikel edukasi berhasil ditambahkan.');
+
+        $a = ArtikelEdukasi::firstOrFail();
+        $this->assertSame('Memulai MPASI', $a->judul);
+        $this->assertSame('mpasi', $a->kategori);
+        $this->assertSame('Panduan singkat memulai MPASI.', $a->ringkasan);
+        $this->assertSame('dipublikasikan', $a->status);
+        $this->assertSame($admin->id, $a->id_user);
+        $this->assertSame(0, $a->jumlah_dibaca);
+        $this->assertSame('2026-11-24 08:30', $a->tanggal_publikasi->format('Y-m-d H:i'));
+    }
+
+    public function test_kader_dapat_menambah_artikel(): void
+    {
+        $kader = $this->akun('kader');
+
+        $this->actingAs($kader)->post(route('artikel-edukasi.store'), $this->dataValid(['judul' => 'Ditulis Kader']))
+            ->assertRedirect(route('artikel-edukasi.index'));
+
+        $this->assertSame($kader->id, ArtikelEdukasi::where('judul', 'Ditulis Kader')->firstOrFail()->id_user);
+    }
+
+    public function test_ringkasan_kosong_disimpan_sebagai_null(): void
+    {
+        $this->actingAs($this->akun('admin'))->post(route('artikel-edukasi.store'), $this->dataValid(['ringkasan' => '   ']));
+
+        $this->assertNull(ArtikelEdukasi::firstOrFail()->ringkasan);
+    }
+
+    public function test_tanggal_publikasi_otomatis_memakai_waktu_wib(): void
+    {
+        // 19.15 UTC tanggal 24 = 02.15 WIB tanggal 25.
+        $this->travelTo(Carbon::create(2026, 11, 24, 19, 15, 0, 'UTC'));
+
+        $this->actingAs($this->akun('admin'))
+            ->post(route('artikel-edukasi.store'), $this->dataValid(['tanggal_publikasi' => null]));
+
+        $this->assertSame('2026-11-25 02:15', ArtikelEdukasi::firstOrFail()->tanggal_publikasi->format('Y-m-d H:i'));
+    }
+
+    public function test_draft_tanpa_tanggal_dibiarkan_kosong(): void
+    {
+        $this->actingAs($this->akun('admin'))
+            ->post(route('artikel-edukasi.store'), $this->dataValid(['status' => 'draft', 'tanggal_publikasi' => null]));
+
+        $a = ArtikelEdukasi::firstOrFail();
+        $this->assertSame('draft', $a->status);
+        $this->assertNull($a->tanggal_publikasi);
+    }
+
+    public function test_judul_isi_kategori_dan_status_wajib_diisi(): void
+    {
+        $this->actingAs($this->akun('admin'))
+            ->post(route('artikel-edukasi.store'), ['judul' => '', 'kategori' => '', 'isi' => '', 'status' => ''])
+            ->assertSessionHasErrors(['judul', 'kategori', 'isi', 'status']);
+
+        $this->assertDatabaseCount('artikel_edukasi', 0);
+    }
+
+    public function test_batas_dan_format_input_divalidasi(): void
+    {
+        $this->actingAs($this->akun('admin'))->post(route('artikel-edukasi.store'), $this->dataValid([
+            'judul' => str_repeat('a', 151),
+            'kategori' => 'ngawur',
+            'ringkasan' => str_repeat('b', 256),
+            'isi' => 'terlalu pendek',
+            'tanggal_publikasi' => 'bukan-tanggal',
+            'status' => 'rahasia',
+        ]))->assertSessionHasErrors(['judul', 'kategori', 'ringkasan', 'isi', 'tanggal_publikasi', 'status']);
+
+        $this->assertDatabaseCount('artikel_edukasi', 0);
+    }
+
+    public function test_pesan_validasi_berbahasa_indonesia(): void
+    {
+        $this->actingAs($this->akun('admin'))->post(route('artikel-edukasi.store'), $this->dataValid(['judul' => '']))
+            ->assertSessionHasErrors(['judul' => 'Judul artikel wajib diisi.']);
+    }
+
+    public function test_admin_dapat_mengubah_artikel_dan_kembali_ke_detail(): void
+    {
+        $a = ArtikelEdukasi::factory()->draft()->create(['judul' => 'Judul Lama']);
+
+        $this->actingAs($this->akun('admin'))
+            ->put(route('artikel-edukasi.update', $a), $this->dataValid(['judul' => 'Judul Baru', 'kategori' => 'gizi']))
+            ->assertRedirect(route('artikel-edukasi.show', $a))
+            ->assertSessionHas('success', 'Data artikel edukasi berhasil diperbarui.');
+
+        $a->refresh();
+        $this->assertSame('Judul Baru', $a->judul);
+        $this->assertSame('gizi', $a->kategori);
+        $this->assertSame('dipublikasikan', $a->status);
+    }
+
+    public function test_pengubahan_tidak_mengganti_penulis_asli(): void
+    {
+        $penulis = $this->akun('admin');
+        $a = ArtikelEdukasi::factory()->create(['id_user' => $penulis->id]);
+
+        $this->actingAs($this->akun('kader'))->put(route('artikel-edukasi.update', $a), $this->dataValid());
+
+        $this->assertSame($penulis->id, $a->fresh()->id_user);
+    }
+
+    public function test_admin_dan_kader_dapat_menghapus_artikel(): void
+    {
+        foreach (['admin', 'kader'] as $role) {
+            $a = ArtikelEdukasi::factory()->create();
+
+            $this->actingAs($this->akun($role))->delete(route('artikel-edukasi.destroy', $a))
+                ->assertRedirect(route('artikel-edukasi.index'))
+                ->assertSessionHas('success', 'Data artikel edukasi berhasil dihapus.');
+
+            $this->assertModelMissing($a);
+        }
+    }
 
     public function test_artikel_tetap_ada_saat_akun_penulis_dihapus(): void
     {
@@ -181,6 +357,24 @@ class ArtikelEdukasiTest extends TestCase
 
         $this->actingAs($this->akun('admin'))->get(route('artikel-edukasi.index'))
             ->assertSeeInOrder(['Judul Konsep', 'Judul Baru', 'Judul Lama']);
+    }
+
+    public function test_paginasi_10_untuk_pengelola_dan_9_untuk_orang_tua(): void
+    {
+        foreach (range(1, 12) as $i) {
+            ArtikelEdukasi::factory()->create([
+                'judul' => sprintf('Judul Artikel %02d', $i),
+                'tanggal_publikasi' => Carbon::create(2026, 11, 30, 8)->subDays($i),
+            ]);
+        }
+
+        $this->actingAs($this->akun('admin'))->get(route('artikel-edukasi.index'))
+            ->assertSee('Judul Artikel 10')->assertDontSee('Judul Artikel 11');
+
+        $this->actingAs($this->akun('orang_tua'))->get(route('artikel-edukasi.index'))
+            ->assertSee('Judul Artikel 09')->assertDontSee('Judul Artikel 10');
+        $this->get(route('artikel-edukasi.index', ['page' => 2]))
+            ->assertSee('Judul Artikel 10')->assertSee('Judul Artikel 12')->assertDontSee('Judul Artikel 09');
     }
 
     // ------------------------------------------------------------ tampilan

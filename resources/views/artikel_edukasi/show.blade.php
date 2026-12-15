@@ -2,6 +2,9 @@
 @section('title', $artikel->judul)
 @section('content')
 <x-page-head title="Detail Artikel">
+    @if ($pengelola)
+        <a href="{{ route('artikel-edukasi.edit', $artikel) }}" class="btn btn-success"><i class="bi bi-pencil"></i> Ubah</a>
+    @endif
     <a href="{{ route('artikel-edukasi.index') }}" class="btn btn-light border"><i class="bi bi-arrow-left"></i> Kembali</a>
 </x-page-head>
 
@@ -12,6 +15,14 @@
         <span class="pk-badge teal"><i class="bi bi-tag"></i> {{ $artikel->kategoriLabel() }}</span>
         <span class="pk-badge teal"><i class="bi bi-calendar-event"></i> {{ $artikel->tanggalPublikasiLabel($pengelola) }}</span>
         <span class="pk-badge teal"><i class="bi bi-clock"></i> {{ $artikel->waktuBaca() }} menit baca</span>
+        @if ($pengelola)
+            @if ($artikel->isDipublikasikan())
+                <span class="pk-badge teal"><i class="bi bi-check-circle"></i> Dipublikasikan</span>
+            @else
+                <span class="pk-badge warm"><i class="bi bi-pencil-square"></i> Draft</span>
+            @endif
+            <span class="pk-badge warm"><i class="bi bi-person"></i> {{ $artikel->penulis?->nama ?? '-' }}</span>
+        @endif
     </div>
 </div></div>
 

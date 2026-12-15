@@ -24,10 +24,10 @@ class ArtikelEdukasiController extends Controller
             ->when($kategori, fn ($query, $k) => $query->kategori($k))
             ->when($q !== '', fn ($query) => $query->cari($q))
             ->terbaru()
-            ->paginate(9)
+            ->paginate($pengelola ? 10 : 9)
             ->withQueryString();
 
-        return view('artikel_edukasi.index', compact('artikel', 'q', 'kategori'));
+        return view('artikel_edukasi.index', compact('artikel', 'pengelola', 'q', 'kategori'));
     }
 
     public function show(Request $request, ArtikelEdukasi $artikel)
@@ -39,5 +39,82 @@ class ArtikelEdukasiController extends Controller
         $artikel->load('penulis');
 
         return view('artikel_edukasi.show', compact('artikel', 'pengelola'));
+    }
+
+    public function create()
+    {
+        return view('artikel_edukasi.create', [
+            'artikel' => new ArtikelEdukasi(['status' => ArtikelEdukasi::STATUS_DRAFT]),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->siapkan($request->validate($this->rules(), $this->pesan()));
+        $data['id_user'] = $request->user()->id;
+
+        ArtikelEdukasi::create($data);
+
+        return redirect()->route('artikel-edukasi.index')->with('success', 'Data artikel edukasi berhasil ditambahkan.');
+    }
+
+    public function edit(ArtikelEdukasi $artikel)
+    {
+        return view('artikel_edukasi.edit', compact('artikel'));
+    }
+
+    public function update(Request $request, ArtikelEdukasi $artikel)
+    {
+        $artikel->update($this->siapkan($request->validate($this->rules(), $this->pesan())));
+
+        return redirect()->route('artikel-edukasi.show', $artikel)->with('success', 'Data artikel edukasi berhasil diperbarui.');
+    }
+
+    public function destroy(ArtikelEdukasi $artikel)
+    {
+        $artikel->delete();
+
+        return redirect()->route('artikel-edukasi.index')->with('success', 'Data artikel edukasi berhasil dihapus.');
+    }
+
+    /** Dipublikasikan tanpa tanggal: isi otomatis dengan waktu sekarang (WIB). Ringkasan kosong disimpan null. */
+    private function siapkan(array $data): array
+    {
+        if ($data['status'] === ArtikelEdukasi::STATUS_DIPUBLIKASIKAN && empty($data['tanggal_publikasi'])) {
+            $data['tanggal_publikasi'] = ArtikelEdukasi::sekarang();
+        }
+
+        $data['ringkasan'] = filled($data['ringkasan'] ?? null) ? trim($data['ringkasan']) : null;
+
+        return $data;
+    }
+
+    private function rules(): array
+    {
+        return [
+            'judul' => ['required', 'string', 'max:150'],
+            'kategori' => ['required', 'in:'.implode(',', array_keys(ArtikelEdukasi::KATEGORI))],
+            'ringkasan' => ['nullable', 'string', 'max:255'],
+            'isi' => ['required', 'string', 'min:20', 'max:20000'],
+            'tanggal_publikasi' => ['nullable', 'date'],
+            'status' => ['required', 'in:'.implode(',', ArtikelEdukasi::STATUS)],
+        ];
+    }
+
+    private function pesan(): array
+    {
+        return [
+            'judul.required' => 'Judul artikel wajib diisi.',
+            'judul.max' => 'Judul artikel maksimal 150 karakter.',
+            'kategori.required' => 'Kategori wajib dipilih.',
+            'kategori.in' => 'Kategori yang dipilih tidak valid.',
+            'ringkasan.max' => 'Ringkasan maksimal 255 karakter.',
+            'isi.required' => 'Isi artikel wajib diisi.',
+            'isi.min' => 'Isi artikel minimal 20 karakter.',
+            'isi.max' => 'Isi artikel maksimal 20.000 karakter.',
+            'tanggal_publikasi.date' => 'Tanggal publikasi tidak valid.',
+            'status.required' => 'Status artikel wajib dipilih.',
+            'status.in' => 'Status artikel tidak valid.',
+        ];
     }
 }
