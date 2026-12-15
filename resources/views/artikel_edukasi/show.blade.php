@@ -1,0 +1,43 @@
+@extends('layouts.app')
+@section('title', $artikel->judul)
+@section('content')
+<x-page-head title="Detail Artikel">
+    <a href="{{ route('artikel-edukasi.index') }}" class="btn btn-light border"><i class="bi bi-arrow-left"></i> Kembali</a>
+</x-page-head>
+
+<div class="card mb-3"><div class="card-body p-4 d-flex align-items-center gap-3 flex-wrap">
+    <span class="avatar lg teal"><i class="bi {{ $artikel->kategoriIkon() }}"></i></span>
+    <div>
+        <h5 class="mb-2">{{ $artikel->judul }}</h5>
+        <span class="pk-badge teal"><i class="bi bi-tag"></i> {{ $artikel->kategoriLabel() }}</span>
+        <span class="pk-badge teal"><i class="bi bi-calendar-event"></i> {{ $artikel->tanggalPublikasiLabel($pengelola) }}</span>
+        <span class="pk-badge teal"><i class="bi bi-clock"></i> {{ $artikel->waktuBaca() }} menit baca</span>
+    </div>
+</div></div>
+
+<div class="card mb-4">
+    <div class="card-header"><i class="bi bi-card-text"></i> Isi Artikel</div>
+    <div class="card-body p-4">
+        @if (filled($artikel->ringkasan))
+            <p class="text-muted fst-italic border-start border-3 ps-3 mb-4">{{ $artikel->ringkasan }}</p>
+        @endif
+
+        @foreach ($artikel->bagian() as $bagian)
+            @if ($bagian['tipe'] === 'judul')
+                <h6 class="fw-semibold mt-4 mb-2">{{ $bagian['teks'] }}</h6>
+            @elseif ($bagian['tipe'] === 'daftar')
+                <ul class="mb-3">
+                    @foreach ($bagian['butir'] as $butir)
+                        <li>{{ $butir }}</li>
+                    @endforeach
+                </ul>
+            @else
+                <p class="mb-3">{!! nl2br(e($bagian['teks'])) !!}</p>
+            @endif
+        @endforeach
+
+        <hr class="my-4">
+        <p class="text-muted small mb-0"><i class="bi bi-info-circle"></i> Artikel ini bersifat edukasi umum dan tidak menggantikan pemeriksaan atau saran tenaga kesehatan. Bila anak sakit atau Anda ragu, tanyakan kepada kader atau datang ke fasilitas kesehatan.</p>
+    </div>
+</div>
+@endsection

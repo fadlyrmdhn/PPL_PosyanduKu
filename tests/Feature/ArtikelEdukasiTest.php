@@ -69,6 +69,44 @@ class ArtikelEdukasiTest extends TestCase
         $this->assertSame(['2026-11-05', '2026-11-04', '2026-11-03'], $tanggal);
     }
 
+    // ---------------------------------------------------------------- akses
+
+    public function test_tamu_diarahkan_ke_login(): void
+    {
+        $this->get(route('artikel-edukasi.index'))->assertRedirect(route('login'));
+    }
+
+    public function test_semua_peran_dapat_membuka_daftar_artikel(): void
+    {
+        foreach (['admin', 'kader', 'orang_tua'] as $role) {
+            $this->actingAs($this->akun($role))->get(route('artikel-edukasi.index'))->assertOk()->assertSee('Artikel Edukasi');
+        }
+    }
+
+    public function test_orang_tua_hanya_melihat_artikel_terbit_dan_tanpa_tombol_kelola(): void
+    {
+        ArtikelEdukasi::factory()->create(['judul' => 'Sudah Terbit']);
+        ArtikelEdukasi::factory()->draft()->create(['judul' => 'Masih Draft']);
+
+        $this->actingAs($this->akun('orang_tua'))->get(route('artikel-edukasi.index'))
+            ->assertOk()->assertSee('Sudah Terbit')->assertDontSee('Masih Draft')
+            ->assertDontSee('Tambah Artikel')->assertDontSee('Dibaca');
+    }
+
+    public function test_detail_draft_ditolak_untuk_orang_tua_tetapi_boleh_untuk_pengelola(): void
+    {
+        $terbit = ArtikelEdukasi::factory()->create();
+        $draft = ArtikelEdukasi::factory()->draft()->create();
+
+        $this->actingAs($this->akun('orang_tua'));
+        $this->get(route('artikel-edukasi.show', $terbit))->assertOk();
+        $this->get(route('artikel-edukasi.show', $draft))->assertForbidden();
+
+        foreach (['admin', 'kader'] as $role) {
+            $this->actingAs($this->akun($role))->get(route('artikel-edukasi.show', $draft))->assertOk();
+        }
+    }
+
     // ----------------------------------------------------------------- CRUD
 
     public function test_artikel_tetap_ada_saat_akun_penulis_dihapus(): void
@@ -103,7 +141,59 @@ class ArtikelEdukasiTest extends TestCase
         $this->assertSame('2026-11-10 08:00', $a->fresh()->tanggal_publikasi->format('Y-m-d H:i'));
     }
 
+    // ------------------------------------------- pencarian, filter, urutan
+
+    public function test_pencarian_dengan_parameter_q_pada_judul_ringkasan_dan_isi(): void
+    {
+        ArtikelEdukasi::factory()->create(['judul' => 'Imunisasi Campak', 'ringkasan' => 'xx', 'isi' => 'isi biasa saja untuk artikel']);
+        ArtikelEdukasi::factory()->create(['judul' => 'Penyuluhan Gizi', 'ringkasan' => 'tentang vitamin kapsul', 'isi' => 'isi biasa saja untuk artikel']);
+        ArtikelEdukasi::factory()->create(['judul' => 'Cuci Tangan', 'ringkasan' => 'xx', 'isi' => 'gunakan sabun dan air mengalir']);
+        $this->actingAs($this->akun('orang_tua'));
+
+        $this->get(route('artikel-edukasi.index', ['q' => 'Campak']))->assertSee('Imunisasi Campak')->assertDontSee('Penyuluhan Gizi')->assertDontSee('Cuci Tangan');
+        $this->get(route('artikel-edukasi.index', ['q' => 'vitamin']))->assertSee('Penyuluhan Gizi')->assertDontSee('Imunisasi Campak');
+        $this->get(route('artikel-edukasi.index', ['q' => 'sabun']))->assertSee('Cuci Tangan')->assertDontSee('Penyuluhan Gizi');
+    }
+
+    public function test_filter_kategori(): void
+    {
+        ArtikelEdukasi::factory()->kategori('mpasi')->create(['judul' => 'Artikel MPASI']);
+        ArtikelEdukasi::factory()->kategori('imunisasi')->create(['judul' => 'Artikel Imunisasi']);
+
+        $this->actingAs($this->akun('orang_tua'))->get(route('artikel-edukasi.index', ['kategori' => 'mpasi']))
+            ->assertSee('Artikel MPASI')->assertDontSee('Artikel Imunisasi');
+    }
+
+    public function test_nilai_filter_tidak_dikenal_diabaikan_tanpa_error(): void
+    {
+        ArtikelEdukasi::factory()->create(['judul' => 'Tetap Tampil']);
+        $this->actingAs($this->akun('admin'));
+
+        $this->get(route('artikel-edukasi.index', ['kategori' => 'ngawur', 'status' => 'ngawur']))->assertOk()->assertSee('Tetap Tampil');
+        $this->get(route('artikel-edukasi.index', ['kategori' => ['a'], 'q' => ['b'], 'status' => ['c']]))->assertOk()->assertSee('Tetap Tampil');
+    }
+
+    public function test_urutan_terbaru_di_atas_dan_draft_paling_atas_bagi_pengelola(): void
+    {
+        ArtikelEdukasi::factory()->create(['judul' => 'Judul Lama', 'tanggal_publikasi' => '2026-10-01 08:00:00']);
+        ArtikelEdukasi::factory()->create(['judul' => 'Judul Baru', 'tanggal_publikasi' => '2026-11-10 08:00:00']);
+        ArtikelEdukasi::factory()->draft()->create(['judul' => 'Judul Konsep']);
+
+        $this->actingAs($this->akun('admin'))->get(route('artikel-edukasi.index'))
+            ->assertSeeInOrder(['Judul Konsep', 'Judul Baru', 'Judul Lama']);
+    }
+
     // ------------------------------------------------------------ tampilan
+
+    public function test_tanggal_publikasi_ditampilkan_format_dmy_dan_jam_wib_untuk_pengelola(): void
+    {
+        $a = ArtikelEdukasi::factory()->create(['tanggal_publikasi' => '2026-11-04 08:30:00']);
+
+        $this->actingAs($this->akun('orang_tua'))->get(route('artikel-edukasi.show', $a))
+            ->assertSee('04-11-2026')->assertDontSee('08:30 WIB');
+        $this->actingAs($this->akun('admin'))->get(route('artikel-edukasi.show', $a))
+            ->assertSee('04-11-2026 08:30 WIB');
+    }
 
     public function test_waktu_baca_dihitung_dari_jumlah_kata(): void
     {
@@ -150,6 +240,38 @@ class ArtikelEdukasiTest extends TestCase
         ], $a->bagian());
     }
 
+    public function test_detail_menampilkan_struktur_isi_dan_catatan_tenaga_kesehatan(): void
+    {
+        $a = ArtikelEdukasi::factory()->create([
+            'judul' => 'Struktur Isi',
+            'ringkasan' => 'Ringkasan tampil di detail',
+            'isi' => "Paragraf pembuka.\n\n## Bagian Dua\n- Butir satu\n- Butir dua",
+        ]);
+
+        $this->actingAs($this->akun('orang_tua'))->get(route('artikel-edukasi.show', $a))
+            ->assertOk()->assertSee('Ringkasan tampil di detail')->assertSee('Paragraf pembuka.')
+            ->assertSee('<h6 class="fw-semibold mt-4 mb-2">Bagian Dua</h6>', false)
+            ->assertSee('<li>Butir satu</li>', false)->assertSee('<li>Butir dua</li>', false)
+            ->assertSee('tidak menggantikan pemeriksaan atau saran tenaga kesehatan');
+    }
+
+    public function test_judul_ringkasan_dan_isi_dilindungi_dari_xss(): void
+    {
+        $a = ArtikelEdukasi::factory()->create([
+            'judul' => '<script>alert(1)</script>',
+            'ringkasan' => '<b>ringkas</b>',
+            'isi' => "<img src=x onerror=alert(1)>\n\n## <u>sub</u>\n- <i>butir</i>",
+        ]);
+        $this->actingAs($this->akun('orang_tua'));
+
+        $this->get(route('artikel-edukasi.show', $a))->assertOk()
+            ->assertDontSee('<script>alert(1)</script>', false)->assertDontSee('<b>ringkas</b>', false)
+            ->assertDontSee('<img src=x onerror=alert(1)>', false)->assertDontSee('<u>sub</u>', false)
+            ->assertDontSee('<i>butir</i>', false)->assertSee('&lt;img src=x onerror=alert(1)&gt;', false);
+
+        $this->get(route('artikel-edukasi.index'))->assertDontSee('<script>alert(1)</script>', false)->assertDontSee('<b>ringkas</b>', false);
+    }
+
     public function test_label_dan_ikon_kategori_memiliki_cadangan_untuk_kategori_tak_dikenal(): void
     {
         $a = new ArtikelEdukasi(['kategori' => 'lain_lain']);
@@ -165,5 +287,23 @@ class ArtikelEdukasiTest extends TestCase
     public function test_tanggal_publikasi_kosong_ditampilkan_sebagai_strip(): void
     {
         $this->assertSame('-', (new ArtikelEdukasi)->tanggalPublikasiLabel());
+    }
+
+    // ------------------------------------------------------ integrasi main
+
+    public function test_menu_artikel_muncul_di_semua_peran_tanpa_menghilangkan_menu_lain(): void
+    {
+        $linkArtikel = 'href="'.route('artikel-edukasi.index').'"';
+        $linkPengumuman = 'href="'.route('pengumuman.index').'"';
+        $linkStok = 'href="'.route('stok-vitamin-obat.index').'"';
+
+        $this->actingAs($this->akun('admin'))->get(route('dashboard.admin'))
+            ->assertOk()->assertSee($linkArtikel, false)->assertSee($linkPengumuman, false)->assertSee($linkStok, false);
+
+        $this->actingAs($this->akun('kader'))->get(route('dashboard.kader'))
+            ->assertOk()->assertSee($linkArtikel, false)->assertSee($linkPengumuman, false)->assertDontSee($linkStok, false);
+
+        $this->actingAs($this->akun('orang_tua'))->get(route('dashboard.orang-tua'))
+            ->assertOk()->assertSee($linkArtikel, false)->assertSee($linkPengumuman, false)->assertDontSee($linkStok, false);
     }
 }
