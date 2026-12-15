@@ -51,6 +51,11 @@ class Balita extends Model
         return $this->hasMany(Pengukuran::class, 'id_balita');
     }
 
+    public function pemantauanPerkembangan(): HasMany
+    {
+        return $this->hasMany(PemantauanPerkembangan::class, 'id_balita');
+    }
+
     /**
      * Hitung usia dalam bulan pada tanggal tertentu.
      */
