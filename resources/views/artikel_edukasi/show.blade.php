@@ -34,6 +34,7 @@
                 <span class="pk-badge warm"><i class="bi bi-pencil-square"></i> Draft</span>
             @endif
             <span class="pk-badge warm"><i class="bi bi-person"></i> {{ $artikel->penulis?->nama ?? '-' }}</span>
+            <span class="pk-badge warm"><i class="bi bi-eye"></i> Dibaca {{ number_format($artikel->jumlah_dibaca, 0, ',', '.') }}x</span>
         @endif
     </div>
 </div></div>
@@ -63,4 +64,24 @@
         <p class="text-muted small mb-0"><i class="bi bi-info-circle"></i> Artikel ini bersifat edukasi umum dan tidak menggantikan pemeriksaan atau saran tenaga kesehatan. Bila anak sakit atau Anda ragu, tanyakan kepada kader atau datang ke fasilitas kesehatan.</p>
     </div>
 </div>
+
+@if ($terkait->isNotEmpty())
+    <h6 class="fw-semibold mb-3"><i class="bi bi-journal-bookmark"></i> Artikel Terkait</h6>
+    <div class="row g-3">
+        @foreach ($terkait as $t)
+            <div class="col-md-4">
+                <div class="card h-100 position-relative">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="avatar teal"><i class="bi {{ $t->kategoriIkon() }}"></i></span>
+                            <span class="text-muted small">{{ $t->tanggalPublikasiLabel() }}</span>
+                        </div>
+                        <h6 class="mb-1"><a href="{{ route('artikel-edukasi.show', $t) }}" class="text-decoration-none text-reset stretched-link">{{ $t->judul }}</a></h6>
+                        <div class="text-muted small">{{ $t->waktuBaca() }} menit baca</div>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+    </div>
+@endif
 @endsection

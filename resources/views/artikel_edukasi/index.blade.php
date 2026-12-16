@@ -62,7 +62,7 @@
         <div class="table-responsive">
             <table class="table table-hover">
                 <thead>
-                    <tr><th>Artikel</th><th>Kategori</th><th>Tgl. Publikasi</th><th>Status</th><th class="text-end">Aksi</th></tr>
+                    <tr><th>Artikel</th><th>Kategori</th><th>Tgl. Publikasi</th><th>Status</th><th>Dibaca</th><th class="text-end">Aksi</th></tr>
                 </thead>
                 <tbody>
                 @forelse ($artikel as $a)
@@ -86,6 +86,7 @@
                                 <span class="pk-badge warm"><i class="bi bi-pencil-square"></i> Draft</span>
                             @endif
                         </td>
+                        <td class="text-nowrap">{{ number_format($a->jumlah_dibaca, 0, ',', '.') }}x</td>
                         <td class="text-end text-nowrap">
                             <a href="{{ route('artikel-edukasi.show', $a) }}" class="btn btn-sm btn-outline-secondary btn-icon" title="Detail"><i class="bi bi-eye"></i></a>
                             @if ($a->isDipublikasikan())
@@ -109,7 +110,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5"><div class="empty"><i class="bi bi-journal-text"></i>Belum ada artikel edukasi.</div></td></tr>
+                    <tr><td colspan="6"><div class="empty"><i class="bi bi-journal-text"></i>Belum ada artikel edukasi.</div></td></tr>
                 @endforelse
                 </tbody>
             </table>

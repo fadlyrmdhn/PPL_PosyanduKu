@@ -376,6 +376,47 @@ class ArtikelEdukasiTest extends TestCase
             ->assertSessionHas('success', 'Artikel sudah berstatus draft.');
     }
 
+    // ------------------------------------------------------ penghitung baca
+
+    public function test_pembacaan_orang_tua_menambah_jumlah_dibaca(): void
+    {
+        $a = ArtikelEdukasi::factory()->create();
+        $ortu = $this->akun('orang_tua');
+
+        $this->actingAs($ortu)->get(route('artikel-edukasi.show', $a))->assertOk();
+        $this->get(route('artikel-edukasi.show', $a))->assertOk();
+
+        $this->assertSame(2, $a->fresh()->jumlah_dibaca);
+    }
+
+    public function test_pratinjau_pengelola_tidak_menambah_jumlah_dibaca(): void
+    {
+        $a = ArtikelEdukasi::factory()->draft()->create();
+
+        foreach (['admin', 'kader'] as $role) {
+            $this->actingAs($this->akun($role))->get(route('artikel-edukasi.show', $a))->assertOk();
+        }
+
+        $this->assertSame(0, $a->fresh()->jumlah_dibaca);
+    }
+
+    public function test_penghitung_baca_tidak_mengubah_waktu_pembaruan(): void
+    {
+        $a = ArtikelEdukasi::factory()->create(['updated_at' => '2026-10-01 10:00:00']);
+
+        $this->actingAs($this->akun('orang_tua'))->get(route('artikel-edukasi.show', $a))->assertOk();
+
+        $this->assertSame('2026-10-01 10:00', $a->fresh()->updated_at->format('Y-m-d H:i'));
+    }
+
+    public function test_jumlah_dibaca_hanya_tampil_untuk_pengelola(): void
+    {
+        $a = ArtikelEdukasi::factory()->create(['jumlah_dibaca' => 1234]);
+
+        $this->actingAs($this->akun('admin'))->get(route('artikel-edukasi.show', $a))->assertSee('Dibaca 1.234x');
+        $this->actingAs($this->akun('orang_tua'))->get(route('artikel-edukasi.show', $a))->assertDontSee('Dibaca 1.2');
+    }
+
     // ------------------------------------------- pencarian, filter, urutan
 
     public function test_pencarian_dengan_parameter_q_pada_judul_ringkasan_dan_isi(): void
@@ -550,6 +591,26 @@ class ArtikelEdukasiTest extends TestCase
             ->assertDontSee('<i>butir</i>', false)->assertSee('&lt;img src=x onerror=alert(1)&gt;', false);
 
         $this->get(route('artikel-edukasi.index'))->assertDontSee('<script>alert(1)</script>', false)->assertDontSee('<b>ringkas</b>', false);
+    }
+
+    public function test_artikel_terkait_hanya_kategori_sama_dan_sudah_terbit(): void
+    {
+        $utama = ArtikelEdukasi::factory()->kategori('gizi')->create(['judul' => 'Artikel Utama']);
+        ArtikelEdukasi::factory()->kategori('gizi')->create(['judul' => 'Gizi Terkait']);
+        ArtikelEdukasi::factory()->kategori('gizi')->draft()->create(['judul' => 'Gizi Draft']);
+        ArtikelEdukasi::factory()->kategori('mpasi')->create(['judul' => 'Beda Kategori']);
+
+        $this->actingAs($this->akun('orang_tua'))->get(route('artikel-edukasi.show', $utama))
+            ->assertSee('Artikel Terkait')->assertSee('Gizi Terkait')
+            ->assertDontSee('Gizi Draft')->assertDontSee('Beda Kategori');
+    }
+
+    public function test_tanpa_artikel_terkait_bagian_terkait_tidak_tampil(): void
+    {
+        $sendiri = ArtikelEdukasi::factory()->create();
+
+        $this->actingAs($this->akun('orang_tua'))->get(route('artikel-edukasi.show', $sendiri))
+            ->assertOk()->assertDontSee('Artikel Terkait');
     }
 
     public function test_label_dan_ikon_kategori_memiliki_cadangan_untuk_kategori_tak_dikenal(): void

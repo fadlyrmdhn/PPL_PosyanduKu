@@ -44,9 +44,15 @@ class ArtikelEdukasiController extends Controller
 
         abort_unless($pengelola || $artikel->isDipublikasikan(), 403, 'Artikel ini belum dipublikasikan.');
 
-        $artikel->load('penulis');
+        // Hitung pembaca sungguhan saja (bukan pratinjau pengelola). toBase() agar updated_at tidak berubah.
+        if (! $pengelola) {
+            ArtikelEdukasi::whereKey($artikel->getKey())->toBase()->increment('jumlah_dibaca');
+        }
 
-        return view('artikel_edukasi.show', compact('artikel', 'pengelola'));
+        $artikel->load('penulis');
+        $terkait = $artikel->terkait();
+
+        return view('artikel_edukasi.show', compact('artikel', 'pengelola', 'terkait'));
     }
 
     public function create()
