@@ -149,6 +149,20 @@ class ArtikelEdukasiTest extends TestCase
         $this->assertSame('draft', $draft->fresh()->status);
     }
 
+    public function test_orang_tua_tidak_dapat_mengubah_status_publikasi(): void
+    {
+        $draft = ArtikelEdukasi::factory()->draft()->create();
+        $terbit = ArtikelEdukasi::factory()->create();
+
+        $this->actingAs($this->akun('orang_tua'));
+
+        $this->post(route('artikel-edukasi.publikasikan', $draft))->assertForbidden();
+        $this->post(route('artikel-edukasi.jadikan-draft', $terbit))->assertForbidden();
+
+        $this->assertSame('draft', $draft->fresh()->status);
+        $this->assertSame('dipublikasikan', $terbit->fresh()->status);
+    }
+
     public function test_admin_dan_kader_dapat_membuka_form_tambah_dan_ubah(): void
     {
         $artikel = ArtikelEdukasi::factory()->create(['judul' => 'Untuk Diubah']);
@@ -297,6 +311,18 @@ class ArtikelEdukasiTest extends TestCase
 
     // ----------------------------------------------- publikasi dan draft
 
+    public function test_pengelola_dapat_mempublikasikan_draft(): void
+    {
+        $draft = ArtikelEdukasi::factory()->draft()->create();
+
+        $this->actingAs($this->akun('kader'))->post(route('artikel-edukasi.publikasikan', $draft))
+            ->assertRedirect()->assertSessionHas('success', 'Data artikel edukasi berhasil dipublikasikan.');
+
+        $draft->refresh();
+        $this->assertSame('dipublikasikan', $draft->status);
+        $this->assertNotNull($draft->tanggal_publikasi);
+    }
+
     public function test_publikasi_mempertahankan_tanggal_yang_sudah_diisi(): void
     {
         $draft = ArtikelEdukasi::factory()->draft()->create(['tanggal_publikasi' => '2026-12-01 09:00:00']);
@@ -304,6 +330,31 @@ class ArtikelEdukasiTest extends TestCase
         $draft->publikasikan();
 
         $this->assertSame('2026-12-01 09:00', $draft->fresh()->tanggal_publikasi->format('Y-m-d H:i'));
+    }
+
+    public function test_publikasi_ulang_artikel_terbit_tidak_mengubah_apa_pun(): void
+    {
+        $a = ArtikelEdukasi::factory()->create(['tanggal_publikasi' => '2026-11-01 08:00:00']);
+
+        $this->actingAs($this->akun('admin'))->post(route('artikel-edukasi.publikasikan', $a))
+            ->assertSessionHas('success', 'Artikel sudah dipublikasikan.');
+
+        $this->assertSame('2026-11-01 08:00', $a->fresh()->tanggal_publikasi->format('Y-m-d H:i'));
+    }
+
+    public function test_menarik_artikel_menjadi_draft_menyembunyikannya_dari_orang_tua(): void
+    {
+        $a = ArtikelEdukasi::factory()->create(['judul' => 'Akan Ditarik']);
+        $ortu = $this->akun('orang_tua');
+
+        $this->actingAs($ortu)->get(route('artikel-edukasi.index'))->assertSee('Akan Ditarik');
+
+        $this->actingAs($this->akun('admin'))->post(route('artikel-edukasi.jadikan-draft', $a))
+            ->assertSessionHas('success', 'Artikel berhasil ditarik menjadi draft.');
+
+        $this->assertSame('draft', $a->fresh()->status);
+        $this->actingAs($ortu)->get(route('artikel-edukasi.index'))->assertDontSee('Akan Ditarik');
+        $this->get(route('artikel-edukasi.show', $a))->assertForbidden();
     }
 
     public function test_artikel_ditarik_lalu_diterbitkan_lagi_mempertahankan_tanggal_awal(): void
@@ -315,6 +366,14 @@ class ArtikelEdukasiTest extends TestCase
 
         $this->assertSame('dipublikasikan', $a->fresh()->status);
         $this->assertSame('2026-11-10 08:00', $a->fresh()->tanggal_publikasi->format('Y-m-d H:i'));
+    }
+
+    public function test_menarik_artikel_yang_sudah_draft_tidak_error(): void
+    {
+        $draft = ArtikelEdukasi::factory()->draft()->create();
+
+        $this->actingAs($this->akun('admin'))->post(route('artikel-edukasi.jadikan-draft', $draft))
+            ->assertSessionHas('success', 'Artikel sudah berstatus draft.');
     }
 
     // ------------------------------------------- pencarian, filter, urutan
@@ -338,6 +397,21 @@ class ArtikelEdukasiTest extends TestCase
 
         $this->actingAs($this->akun('orang_tua'))->get(route('artikel-edukasi.index', ['kategori' => 'mpasi']))
             ->assertSee('Artikel MPASI')->assertDontSee('Artikel Imunisasi');
+    }
+
+    public function test_filter_status_hanya_berlaku_untuk_pengelola(): void
+    {
+        ArtikelEdukasi::factory()->create(['judul' => 'Sudah Terbit']);
+        ArtikelEdukasi::factory()->draft()->create(['judul' => 'Masih Draft']);
+
+        $this->actingAs($this->akun('kader'))->get(route('artikel-edukasi.index', ['status' => 'draft']))
+            ->assertSee('Masih Draft')->assertDontSee('Sudah Terbit');
+        $this->actingAs($this->akun('admin'))->get(route('artikel-edukasi.index', ['status' => 'dipublikasikan']))
+            ->assertSee('Sudah Terbit')->assertDontSee('Masih Draft');
+
+        // Orang tua mengirim status=draft tetap tidak bisa melihat draft.
+        $this->actingAs($this->akun('orang_tua'))->get(route('artikel-edukasi.index', ['status' => 'draft']))
+            ->assertDontSee('Masih Draft');
     }
 
     public function test_nilai_filter_tidak_dikenal_diabaikan_tanpa_error(): void
@@ -375,6 +449,18 @@ class ArtikelEdukasiTest extends TestCase
             ->assertSee('Judul Artikel 09')->assertDontSee('Judul Artikel 10');
         $this->get(route('artikel-edukasi.index', ['page' => 2]))
             ->assertSee('Judul Artikel 10')->assertSee('Judul Artikel 12')->assertDontSee('Judul Artikel 09');
+    }
+
+    public function test_kartu_ringkasan_pengelola_menghitung_total_terbit_dan_draft(): void
+    {
+        ArtikelEdukasi::factory()->count(3)->create();
+        ArtikelEdukasi::factory()->count(2)->draft()->create();
+
+        $admin = $this->actingAs($this->akun('admin'))->get(route('artikel-edukasi.index'));
+        $this->assertSame(['total' => 5, 'terbit' => 3, 'draft' => 2], $admin->viewData('ringkasan'));
+
+        $ortu = $this->actingAs($this->akun('orang_tua'))->get(route('artikel-edukasi.index'));
+        $this->assertNull($ortu->viewData('ringkasan'));
     }
 
     // ------------------------------------------------------------ tampilan

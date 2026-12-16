@@ -3,6 +3,18 @@
 @section('content')
 <x-page-head title="Detail Artikel">
     @if ($pengelola)
+        @if ($artikel->isDipublikasikan())
+            <form action="{{ route('artikel-edukasi.jadikan-draft', $artikel) }}" method="POST" class="mb-0"
+                  onsubmit="return confirm('Tarik artikel ini menjadi draft? Orang tua tidak akan bisa membacanya.')">
+                @csrf
+                <button class="btn btn-outline-secondary"><i class="bi bi-archive"></i> Tarik jadi Draft</button>
+            </form>
+        @else
+            <form action="{{ route('artikel-edukasi.publikasikan', $artikel) }}" method="POST" class="mb-0">
+                @csrf
+                <button class="btn btn-outline-primary"><i class="bi bi-send"></i> Publikasikan</button>
+            </form>
+        @endif
         <a href="{{ route('artikel-edukasi.edit', $artikel) }}" class="btn btn-success"><i class="bi bi-pencil"></i> Ubah</a>
     @endif
     <a href="{{ route('artikel-edukasi.index') }}" class="btn btn-light border"><i class="bi bi-arrow-left"></i> Kembali</a>

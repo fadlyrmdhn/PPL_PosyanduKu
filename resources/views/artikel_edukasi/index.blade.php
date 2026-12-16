@@ -7,12 +7,35 @@
     @endif
 </x-page-head>
 
+@if ($pengelola)
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <a href="{{ route('artikel-edukasi.index') }}" class="card quick">
+                <span class="ico"><i class="bi bi-journal-text"></i></span>
+                <div><strong class="fs-5">{{ $ringkasan['total'] }}</strong><div class="text-muted small">Total artikel</div></div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{{ route('artikel-edukasi.index', ['status' => 'dipublikasikan']) }}" class="card quick">
+                <span class="ico"><i class="bi bi-check-circle"></i></span>
+                <div><strong class="fs-5">{{ $ringkasan['terbit'] }}</strong><div class="text-muted small">Dipublikasikan</div></div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{{ route('artikel-edukasi.index', ['status' => 'draft']) }}" class="card quick">
+                <span class="ico warm"><i class="bi bi-pencil-square"></i></span>
+                <div><strong class="fs-5">{{ $ringkasan['draft'] }}</strong><div class="text-muted small">Draft (belum terlihat orang tua)</div></div>
+            </a>
+        </div>
+    </div>
+@endif
+
 <form method="GET" class="filter-bar row g-2">
-    <div class="col-md-6 search-wrap">
+    <div class="{{ $pengelola ? 'col-md-4' : 'col-md-6' }} search-wrap">
         <i class="bi bi-search" style="left:1.6rem"></i>
         <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Cari judul atau isi artikel">
     </div>
-    <div class="col-md-4">
+    <div class="{{ $pengelola ? 'col-md-3' : 'col-md-4' }}">
         <select name="kategori" class="form-select">
             <option value="">Semua kategori</option>
             @foreach (\App\Models\ArtikelEdukasi::KATEGORI as $kunci => $label)
@@ -20,6 +43,15 @@
             @endforeach
         </select>
     </div>
+    @if ($pengelola)
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                <option value="">Semua status</option>
+                <option value="dipublikasikan" @selected($status === 'dipublikasikan')>Dipublikasikan</option>
+                <option value="draft" @selected($status === 'draft')>Draft</option>
+            </select>
+        </div>
+    @endif
     <div class="col-md-2 d-grid">
         <button class="btn btn-success"><i class="bi bi-funnel"></i> Cari</button>
     </div>
@@ -56,6 +88,18 @@
                         </td>
                         <td class="text-end text-nowrap">
                             <a href="{{ route('artikel-edukasi.show', $a) }}" class="btn btn-sm btn-outline-secondary btn-icon" title="Detail"><i class="bi bi-eye"></i></a>
+                            @if ($a->isDipublikasikan())
+                                <form action="{{ route('artikel-edukasi.jadikan-draft', $a) }}" method="POST" class="d-inline"
+                                      onsubmit="return confirm('Tarik artikel ini menjadi draft? Orang tua tidak akan bisa membacanya.')">
+                                    @csrf
+                                    <button class="btn btn-sm btn-outline-secondary btn-icon" title="Tarik jadi draft"><i class="bi bi-archive"></i></button>
+                                </form>
+                            @else
+                                <form action="{{ route('artikel-edukasi.publikasikan', $a) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <button class="btn btn-sm btn-outline-primary btn-icon" title="Publikasikan"><i class="bi bi-send"></i></button>
+                                </form>
+                            @endif
                             <a href="{{ route('artikel-edukasi.edit', $a) }}" class="btn btn-sm btn-outline-primary btn-icon" title="Ubah"><i class="bi bi-pencil"></i></a>
                             <form action="{{ route('artikel-edukasi.destroy', $a) }}" method="POST" class="d-inline"
                                   onsubmit="return confirm('Hapus artikel ini?')">

@@ -16,18 +16,26 @@ class ArtikelEdukasiController extends Controller
         $pengelola = ArtikelEdukasi::dapatDikelola($request->user());
         // Nilai filter yang tidak dikenal (termasuk berbentuk array) diabaikan.
         $kategori = is_string($request->kategori) && array_key_exists($request->kategori, ArtikelEdukasi::KATEGORI) ? $request->kategori : null;
+        $status = $pengelola && in_array($request->status, ArtikelEdukasi::STATUS, true) ? $request->status : null;
         $q = is_string($request->q) ? trim($request->q) : '';
 
         $artikel = ArtikelEdukasi::with('penulis')
             // Orang Tua hanya melihat yang sudah dipublikasikan.
             ->when(! $pengelola, fn ($query) => $query->dipublikasikan())
             ->when($kategori, fn ($query, $k) => $query->kategori($k))
+            ->when($status, fn ($query, $s) => $query->where('status', $s))
             ->when($q !== '', fn ($query) => $query->cari($q))
             ->terbaru()
             ->paginate($pengelola ? 10 : 9)
             ->withQueryString();
 
-        return view('artikel_edukasi.index', compact('artikel', 'pengelola', 'q', 'kategori'));
+        $ringkasan = $pengelola ? [
+            'total' => ArtikelEdukasi::count(),
+            'terbit' => ArtikelEdukasi::dipublikasikan()->count(),
+            'draft' => ArtikelEdukasi::where('status', ArtikelEdukasi::STATUS_DRAFT)->count(),
+        ] : null;
+
+        return view('artikel_edukasi.index', compact('artikel', 'pengelola', 'q', 'kategori', 'status', 'ringkasan'));
     }
 
     public function show(Request $request, ArtikelEdukasi $artikel)
@@ -68,6 +76,30 @@ class ArtikelEdukasiController extends Controller
         $artikel->update($this->siapkan($request->validate($this->rules(), $this->pesan())));
 
         return redirect()->route('artikel-edukasi.show', $artikel)->with('success', 'Data artikel edukasi berhasil diperbarui.');
+    }
+
+    /** Tombol cepat untuk menerbitkan draft. */
+    public function publikasikan(ArtikelEdukasi $artikel)
+    {
+        if ($artikel->isDipublikasikan()) {
+            return back()->with('success', 'Artikel sudah dipublikasikan.');
+        }
+
+        $artikel->publikasikan();
+
+        return back()->with('success', 'Data artikel edukasi berhasil dipublikasikan.');
+    }
+
+    /** Menarik artikel kembali menjadi draft agar tidak terlihat oleh Orang Tua. */
+    public function jadikanDraft(ArtikelEdukasi $artikel)
+    {
+        if (! $artikel->isDipublikasikan()) {
+            return back()->with('success', 'Artikel sudah berstatus draft.');
+        }
+
+        $artikel->jadikanDraft();
+
+        return back()->with('success', 'Artikel berhasil ditarik menjadi draft.');
     }
 
     public function destroy(ArtikelEdukasi $artikel)

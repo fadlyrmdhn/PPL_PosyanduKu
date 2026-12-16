@@ -10,6 +10,11 @@ Route::middleware('role:'.implode(',', ArtikelEdukasi::PENGELOLA))->group(functi
     Route::resource('artikel-edukasi', ArtikelEdukasiController::class)
         ->parameters(['artikel-edukasi' => 'artikel'])
         ->except(['index', 'show']);
+
+    Route::post('artikel-edukasi/{artikel}/publikasikan', [ArtikelEdukasiController::class, 'publikasikan'])
+        ->name('artikel-edukasi.publikasikan');
+    Route::post('artikel-edukasi/{artikel}/jadikan-draft', [ArtikelEdukasiController::class, 'jadikanDraft'])
+        ->name('artikel-edukasi.jadikan-draft');
 });
 
 // Baca artikel: semua peran. Orang Tua dan peran non-pengelola hanya melihat yang sudah dipublikasikan.
