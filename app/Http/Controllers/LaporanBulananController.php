@@ -43,24 +43,18 @@ class LaporanBulananController extends Controller
     }
 
     // Simpan laporan
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'id' => ['required','exists:unit_posyandu,id_unit'],
-
-            'bulan' => ['required','integer','between:1,12'],
-
-            'tahun' => ['required','integer'],
-
-            'jumlah_balita_hadir' => ['required','integer','min:0'],
-
-            'jumlah_balita_ditimbang' => ['required','integer','min:0','lte:jumlah_balita_hadir'],
-
-            'catatan' => ['nullable','string'],
-        ],
-        [
-            'jumlah_balita_ditimbang.lte' =>'Jumlah balita ditimbang tidak boleh lebih besar dari jumlah hadir.',
-        ]);
+   public function store(Request $request)
+{
+    $validated = $request->validate([
+        'id_unit' => ['required', 'exists:unit_posyandu,id'],
+        'bulan' => ['required', 'integer', 'between:1,12'],
+        'tahun' => ['required', 'integer'],
+        'jumlah_balita_hadir' => ['required', 'integer', 'min:0'],
+        'jumlah_balita_ditimbang' => ['required', 'integer', 'min:0', 'lte:jumlah_balita_hadir'],
+        'catatan' => ['nullable', 'string'],
+    ], [
+        'jumlah_balita_ditimbang.lte' => 'Jumlah balita ditimbang tidak boleh lebih besar dari jumlah hadir.',
+    ]);
 
         // Periode tidak boleh di masa depan
         if (
