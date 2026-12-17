@@ -30,7 +30,8 @@ class LaporanBulananController extends Controller
         ->paginate(10)
         ->withQueryString();
 
-        return view('laporan_bulanan.index', compact('laporan'));
+        $units = UnitPosyandu::orderBy('nama_pos')->get();
+        return view('laporan_bulanan.index', compact('laporan', 'units'));
     }
 
     // Form tambah
@@ -45,7 +46,7 @@ class LaporanBulananController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'id_unit' => ['required','exists:unit_posyandu,id_unit'],
+            'id' => ['required','exists:unit_posyandu,id_unit'],
 
             'bulan' => ['required','integer','between:1,12'],
 

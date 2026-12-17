@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Concerns\HasUnitAndUser;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 class LaporanBulanan extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUnitAndUser;
+
     protected $table = 'laporan_bulanan';
 
     protected $fillable = [
@@ -29,15 +30,5 @@ class LaporanBulanan extends Model
             'jumlah_balita_hadir' => 'integer',
             'jumlah_balita_ditimbang' => 'integer',
         ];
-    }
-
-    public function unitPosyandu(): BelongsTo
-    {
-        return $this->belongsTo(UnitPosyandu::class, 'id_unit', 'id');
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class,'id_user');
     }
 }
