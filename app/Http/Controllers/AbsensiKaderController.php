@@ -96,8 +96,6 @@ class AbsensiKaderController extends Controller
     public function rekap(Request $request)
     {
         $units  = \App\Models\UnitPosyandu::orderBy('nama_pos')->get();
-        $kaders = collect();
-        $rekap  = collect();
 
         $bulan = $request->filled('bulan') ? $request->bulan : now()->format('Y-m');
         [$tahun, $bln] = explode('-', $bulan);
