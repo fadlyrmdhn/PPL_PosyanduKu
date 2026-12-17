@@ -18,14 +18,13 @@ class KipiController extends Controller
         $dari = $request->query('dari');
         $sampai = $request->query('sampai');
 
-        $kipi = Kipi::with(['balita', 'imunisasi.vaksin', 'pencatat'])
-            ->cariBalita($cari)
-            ->keparahan($keparahan)
-            ->vaksin($idVaksin)
-            ->periode($dari, $sampai)
-            ->terbaru()
-            ->paginate(10)
-            ->withQueryString();
+        $kipi = Kipi::filterDaftar([
+            'q' => $cari,
+            'keparahan' => $keparahan,
+            'vaksin' => $idVaksin,
+            'dari' => $dari,
+            'sampai' => $sampai,
+        ])->paginate(10)->withQueryString();
 
         $ringkasan = Kipi::ringkasan();
         $vaksinList = Vaksin::orderBy('nama_vaksin')->get();
@@ -47,41 +46,15 @@ class KipiController extends Controller
         $dari = $request->query('dari');
         $sampai = $request->query('sampai');
 
-        $daftarKipi = Kipi::with(['balita', 'imunisasi.vaksin', 'pencatat'])
-            ->periode($dari, $sampai)
-            ->terbaru()
-            ->get();
+        $hasilRekap = Kipi::susunRekap($dari, $sampai);
 
-        $rekapPerVaksin = $daftarKipi
-            ->groupBy(fn (Kipi $item) => $item->imunisasi?->vaksin?->nama_vaksin ?? 'Tidak Diketahui')
-            ->map(function ($grup, string $namaVaksin) {
-                return [
-                    'nama_vaksin' => $namaVaksin,
-                    'ringan' => $grup->where('tingkat_keparahan', 'ringan')->count(),
-                    'sedang' => $grup->where('tingkat_keparahan', 'sedang')->count(),
-                    'berat' => $grup->where('tingkat_keparahan', 'berat')->count(),
-                    'total' => $grup->count(),
-                ];
-            })
-            ->sortByDesc('total')
-            ->values();
-
-        $kasusBerat = $daftarKipi->where('tingkat_keparahan', 'berat')->values();
-
-        $ringkasan = [
-            'total' => $daftarKipi->count(),
-            'ringan' => $daftarKipi->where('tingkat_keparahan', 'ringan')->count(),
-            'sedang' => $daftarKipi->where('tingkat_keparahan', 'sedang')->count(),
-            'berat' => $kasusBerat->count(),
-        ];
-
-        return view('kipi.rekap', compact(
-            'rekapPerVaksin',
-            'kasusBerat',
-            'ringkasan',
-            'dari',
-            'sampai'
-        ));
+        return view('kipi.rekap', [
+            'rekapPerVaksin' => $hasilRekap['rekapPerVaksin'],
+            'kasusBerat' => $hasilRekap['kasusBerat'],
+            'ringkasan' => $hasilRekap['ringkasan'],
+            'dari' => $dari,
+            'sampai' => $sampai,
+        ]);
     }
 
     public function create(Request $request)

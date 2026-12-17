@@ -62,9 +62,12 @@ class KipiRequest extends FormRequest
             $kipi = $this->route('kipi');
             $idBalita = $this->input('id_balita', $kipi?->id_balita);
             $imunisasi = $this->imunisasiTerpilih();
+            $tanggal = is_scalar($this->input('tanggal_kejadian')) ? (string) $this->input('tanggal_kejadian') : null;
 
-            if ($imunisasi && $idBalita && (int) $imunisasi->id_balita !== (int) $idBalita) {
-                $validator->errors()->add('id_imunisasi', 'Imunisasi yang dipilih bukan milik balita tersebut.');
+            foreach (Kipi::cekKesesuaianImunisasi($imunisasi, $idBalita, $tanggal) as $field => $pesan) {
+                if (! $validator->errors()->has($field)) {
+                    $validator->errors()->add($field, $pesan);
+                }
             }
         });
     }
