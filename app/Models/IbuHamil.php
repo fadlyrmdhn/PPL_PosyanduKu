@@ -25,11 +25,6 @@ class IbuHamil extends Model
         'alamat',
     ];
 
-    protected function casts(): array
-    {
-        return ['tanggal_lahir' => 'date'];
-    }
-
     public function unit(): BelongsTo
     {
         return $this->belongsTo(UnitPosyandu::class, 'id_unit');
@@ -43,5 +38,10 @@ class IbuHamil extends Model
     protected function umur(): Attribute
     {
         return Attribute::get(fn (): int => $this->tanggal_lahir->age);
+    }
+
+    protected function casts(): array
+    {
+        return ['tanggal_lahir' => 'date'];
     }
 }
