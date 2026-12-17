@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\ArtikelEdukasi;
+use App\Models\Pengumuman;
 use App\Models\User;
 use Carbon\Carbon;
+use Database\Seeders\ArtikelEdukasiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -646,5 +648,59 @@ class ArtikelEdukasiTest extends TestCase
 
         $this->actingAs($this->akun('orang_tua'))->get(route('dashboard.orang-tua'))
             ->assertOk()->assertSee($linkArtikel, false)->assertSee($linkPengumuman, false)->assertDontSee($linkStok, false);
+    }
+
+    public function test_dashboard_semua_peran_menampilkan_artikel_terbit_terbaru_dan_pengumuman(): void
+    {
+        ArtikelEdukasi::factory()->create(['judul' => 'Artikel Terbit']);
+        ArtikelEdukasi::factory()->draft()->create(['judul' => 'Artikel Draft']);
+        Pengumuman::factory()->create(['judul' => 'Info Terbit']);
+
+        foreach (['admin' => 'dashboard.admin', 'kader' => 'dashboard.kader', 'orang_tua' => 'dashboard.orang-tua'] as $role => $route) {
+            $this->actingAs($this->akun($role))->get(route($route))
+                ->assertOk()->assertSee('Artikel Edukasi')->assertSee('Artikel Terbit')->assertDontSee('Artikel Draft')
+                ->assertSee('Pengumuman Terbaru')->assertSee('Info Terbit');
+        }
+    }
+
+    public function test_dashboard_menampilkan_maksimal_tiga_artikel_terbaru(): void
+    {
+        foreach (range(1, 4) as $i) {
+            ArtikelEdukasi::factory()->create(['judul' => "Berita ke-{$i}", 'tanggal_publikasi' => "2026-11-0{$i} 08:00:00"]);
+        }
+
+        $this->actingAs($this->akun('orang_tua'))->get(route('dashboard.orang-tua'))
+            ->assertSee('Berita ke-4')->assertSee('Berita ke-2')->assertDontSee('Berita ke-1');
+    }
+
+    public function test_dashboard_tanpa_artikel_menampilkan_keadaan_kosong(): void
+    {
+        $this->actingAs($this->akun('orang_tua'))->get(route('dashboard.orang-tua'))
+            ->assertOk()->assertSee('Belum ada artikel edukasi.');
+    }
+
+    public function test_seeder_membuat_artikel_contoh_milik_admin_dan_aman_dijalankan_ulang(): void
+    {
+        $admin = $this->akun('admin');
+
+        $this->seed(ArtikelEdukasiSeeder::class);
+
+        $this->assertDatabaseCount('artikel_edukasi', 8);
+        $this->assertSame(7, ArtikelEdukasi::dipublikasikan()->count());
+        $this->assertSame(1, ArtikelEdukasi::where('status', 'draft')->count());
+        $this->assertSame($admin->id, ArtikelEdukasi::first()->id_user);
+        $this->assertSame([], array_diff(ArtikelEdukasi::pluck('kategori')->unique()->all(), array_keys(ArtikelEdukasi::KATEGORI)));
+
+        $this->seed(ArtikelEdukasiSeeder::class);
+
+        $this->assertDatabaseCount('artikel_edukasi', 8);
+    }
+
+    public function test_seeder_tanpa_admin_tetap_berjalan_dengan_penulis_kosong(): void
+    {
+        $this->seed(ArtikelEdukasiSeeder::class);
+
+        $this->assertDatabaseCount('artikel_edukasi', 8);
+        $this->assertNull(ArtikelEdukasi::first()->id_user);
     }
 }
