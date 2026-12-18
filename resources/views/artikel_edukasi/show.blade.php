@@ -26,7 +26,7 @@
         <h5 class="mb-2">{{ $artikel->judul }}</h5>
         <span class="pk-badge teal"><i class="bi bi-tag"></i> {{ $artikel->kategoriLabel() }}</span>
         <span class="pk-badge teal"><i class="bi bi-calendar-event"></i> {{ $artikel->tanggalPublikasiLabel($pengelola) }}</span>
-        <span class="pk-badge teal"><i class="bi bi-clock"></i> {{ $artikel->waktuBaca() }} menit baca</span>
+        <span class="pk-badge teal"><i class="bi bi-clock"></i> {{ $artikel->isiArtikel()->waktuBaca() }} menit baca</span>
         @if ($pengelola)
             @if ($artikel->isDipublikasikan())
                 <span class="pk-badge teal"><i class="bi bi-check-circle"></i> Dipublikasikan</span>
@@ -46,7 +46,7 @@
             <p class="text-muted fst-italic border-start border-3 ps-3 mb-4">{{ $artikel->ringkasan }}</p>
         @endif
 
-        @foreach ($artikel->bagian() as $bagian)
+        @foreach ($artikel->isiArtikel()->bagian() as $bagian)
             @if ($bagian['tipe'] === 'judul')
                 <h6 class="fw-semibold mt-4 mb-2">{{ $bagian['teks'] }}</h6>
             @elseif ($bagian['tipe'] === 'daftar')
@@ -77,7 +77,7 @@
                             <span class="text-muted small">{{ $t->tanggalPublikasiLabel() }}</span>
                         </div>
                         <h6 class="mb-1"><a href="{{ route('artikel-edukasi.show', $t) }}" class="text-decoration-none text-reset stretched-link">{{ $t->judul }}</a></h6>
-                        <div class="text-muted small">{{ $t->waktuBaca() }} menit baca</div>
+                        <div class="text-muted small">{{ $t->isiArtikel()->waktuBaca() }} menit baca</div>
                     </div>
                 </div>
             </div>

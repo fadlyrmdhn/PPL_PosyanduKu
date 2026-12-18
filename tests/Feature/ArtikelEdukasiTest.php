@@ -520,10 +520,10 @@ class ArtikelEdukasiTest extends TestCase
 
     public function test_waktu_baca_dihitung_dari_jumlah_kata(): void
     {
-        $this->assertSame(1, (new ArtikelEdukasi(['isi' => 'cuma sedikit kata']))->waktuBaca());
-        $this->assertSame(1, (new ArtikelEdukasi(['isi' => str_repeat('kata ', 200)]))->waktuBaca());
-        $this->assertSame(2, (new ArtikelEdukasi(['isi' => str_repeat('kata ', 201)]))->waktuBaca());
-        $this->assertSame(3, (new ArtikelEdukasi(['isi' => str_repeat('kata ', 450)]))->waktuBaca());
+        $this->assertSame(1, (new ArtikelEdukasi(['isi' => 'cuma sedikit kata']))->isiArtikel()->waktuBaca());
+        $this->assertSame(1, (new ArtikelEdukasi(['isi' => str_repeat('kata ', 200)]))->isiArtikel()->waktuBaca());
+        $this->assertSame(2, (new ArtikelEdukasi(['isi' => str_repeat('kata ', 201)]))->isiArtikel()->waktuBaca());
+        $this->assertSame(3, (new ArtikelEdukasi(['isi' => str_repeat('kata ', 450)]))->isiArtikel()->waktuBaca());
     }
 
     public function test_ringkasan_tampil_memakai_ringkasan_atau_awal_isi(): void
@@ -532,11 +532,11 @@ class ArtikelEdukasiTest extends TestCase
         $kosong = new ArtikelEdukasi(['ringkasan' => null, 'isi' => "## Subjudul\n- butir pertama\nIsi artikel yang pendek"]);
         $panjang = new ArtikelEdukasi(['ringkasan' => null, 'isi' => str_repeat('panjang ', 60)]);
 
-        $this->assertSame('Ringkasan buatan pengelola', $ada->ringkasanTampil());
-        $this->assertSame('Subjudul butir pertama Isi artikel yang pendek', $kosong->ringkasanTampil());
+        $this->assertSame('Ringkasan buatan pengelola', $ada->isiArtikel()->ringkasanTampil());
+        $this->assertSame('Subjudul butir pertama Isi artikel yang pendek', $kosong->isiArtikel()->ringkasanTampil());
         // Batas 140 karakter teks ditambah tanda elipsis "...".
-        $this->assertLessThanOrEqual(143, mb_strlen($panjang->ringkasanTampil()));
-        $this->assertStringEndsWith('...', $panjang->ringkasanTampil());
+        $this->assertLessThanOrEqual(143, mb_strlen($panjang->isiArtikel()->ringkasanTampil()));
+        $this->assertStringEndsWith('...', $panjang->isiArtikel()->ringkasanTampil());
     }
 
     public function test_bagian_memecah_isi_menjadi_judul_daftar_dan_paragraf(): void
@@ -549,7 +549,7 @@ class ArtikelEdukasiTest extends TestCase
             ['tipe' => 'paragraf', 'teks' => 'Teks setelah subjudul'],
             ['tipe' => 'daftar', 'butir' => ['Butir A', 'Butir B', 'Butir C']],
             ['tipe' => 'paragraf', 'teks' => 'Penutup'],
-        ], $a->bagian());
+        ], $a->isiArtikel()->bagian());
     }
 
     public function test_bagian_menangani_isi_windows_dan_tanda_strip_biasa(): void
@@ -560,7 +560,7 @@ class ArtikelEdukasiTest extends TestCase
             ['tipe' => 'paragraf', 'teks' => 'Suhu -5 derajat'],
             ['tipe' => 'daftar', 'butir' => ['Butir']],
             ['tipe' => 'paragraf', 'teks' => 'Selesai'],
-        ], $a->bagian());
+        ], $a->isiArtikel()->bagian());
     }
 
     public function test_detail_menampilkan_struktur_isi_dan_catatan_tenaga_kesehatan(): void

@@ -9,7 +9,7 @@
                 <span class="avatar teal"><i class="bi {{ $a->kategoriIkon() }}"></i></span>
                 <div class="flex-grow-1">
                     <a href="{{ route('artikel-edukasi.show', $a) }}" class="fw-semibold text-decoration-none">{{ $a->judul }}</a>
-                    <div class="text-muted small">{{ $a->kategoriLabel() }} &middot; {{ $a->tanggalPublikasiLabel() }} &middot; {{ $a->waktuBaca() }} menit baca</div>
+                    <div class="text-muted small">{{ $a->kategoriLabel() }} &middot; {{ $a->tanggalPublikasiLabel() }} &middot; {{ $a->isiArtikel()->waktuBaca() }} menit baca</div>
                 </div>
             </li>
         @empty

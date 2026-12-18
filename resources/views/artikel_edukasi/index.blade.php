@@ -72,7 +72,7 @@
                                 <span class="avatar teal"><i class="bi {{ $a->kategoriIkon() }}"></i></span>
                                 <div>
                                     <a href="{{ route('artikel-edukasi.show', $a) }}" class="fw-semibold text-decoration-none">{{ $a->judul }}</a>
-                                    <div class="text-muted small">{{ $a->ringkasanTampil(80) }}</div>
+                                    <div class="text-muted small">{{ $a->isiArtikel()->ringkasanTampil(80) }}</div>
                                     <div class="text-muted small">Oleh {{ $a->penulis?->nama ?? '-' }}</div>
                                 </div>
                             </div>
@@ -127,10 +127,10 @@
                             <span class="pk-badge teal">{{ $a->kategoriLabel() }}</span>
                         </div>
                         <h6 class="mb-2"><a href="{{ route('artikel-edukasi.show', $a) }}" class="text-decoration-none text-reset stretched-link">{{ $a->judul }}</a></h6>
-                        <p class="text-muted small flex-grow-1 mb-3">{{ $a->ringkasanTampil() }}</p>
+                        <p class="text-muted small flex-grow-1 mb-3">{{ $a->isiArtikel()->ringkasanTampil() }}</p>
                         <div class="text-muted small">
                             <i class="bi bi-calendar-event"></i> {{ $a->tanggalPublikasiLabel() }}
-                            &middot; <i class="bi bi-clock"></i> {{ $a->waktuBaca() }} menit baca
+                            &middot; <i class="bi bi-clock"></i> {{ $a->isiArtikel()->waktuBaca() }} menit baca
                         </div>
                     </div>
                 </div>

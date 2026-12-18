@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Support\IsiArtikel;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
 class ArtikelEdukasi extends Model
@@ -40,8 +42,8 @@ class ArtikelEdukasi extends Model
         'kebersihan' => 'bi-droplet',
     ];
 
-    /** Perkiraan kecepatan membaca (kata per menit) untuk menghitung waktu baca. */
-    public const KATA_PER_MENIT = 200;
+    public const PER_HALAMAN_PENGELOLA = 10;
+    public const PER_HALAMAN_PEMBACA = 9;
 
     protected $table = 'artikel_edukasi';
 
@@ -101,9 +103,51 @@ class ArtikelEdukasi extends Model
     /** Terbaru di atas; draft yang belum bertanggal di paling atas agar pengelola melihatnya. */
     public function scopeTerbaru(Builder $query): Builder
     {
-        return $query->orderByRaw('tanggal_publikasi IS NULL DESC')
-            ->orderByDesc('tanggal_publikasi')
-            ->orderByDesc('id');
+        return $query->orderByRaw('tanggal_publikasi IS NULL DESC, tanggal_publikasi DESC, id DESC');
+    }
+
+    /**
+     * Penyaringan daftar: Orang Tua hanya melihat yang dipublikasikan; filter status hanya untuk
+     * pengelola. Kategori/status kosong (null) dan kata kosong diabaikan.
+     */
+    public function scopeTersaring(Builder $query, bool $pengelola, ?string $kategori, ?string $status, string $kata): Builder
+    {
+        if (! $pengelola) {
+            $query->dipublikasikan();
+        }
+
+        if ($kategori !== null) {
+            $query->kategori($kategori);
+        }
+
+        if ($status !== null) {
+            $query->where('status', $status);
+        }
+
+        return $kata !== '' ? $query->cari($kata) : $query;
+    }
+
+    /** Daftar artikel terurut terbaru untuk halaman index (Hide Delegate dari controller). */
+    public static function daftar(bool $pengelola, ?string $kategori, ?string $status, string $kata): LengthAwarePaginator
+    {
+        return static::with('penulis')
+            ->tersaring($pengelola, $kategori, $status, $kata)
+            ->terbaru()
+            ->paginate($pengelola ? self::PER_HALAMAN_PENGELOLA : self::PER_HALAMAN_PEMBACA);
+    }
+
+    /**
+     * Jumlah artikel untuk kartu ringkasan pengelola.
+     *
+     * @return array<string, int>
+     */
+    public static function ringkasanStatus(): array
+    {
+        return [
+            'total' => static::count(),
+            'terbit' => static::dipublikasikan()->count(),
+            'draft' => static::where('status', self::STATUS_DRAFT)->count(),
+        ];
     }
 
     /** Paling banyak dibaca lebih dulu. */
@@ -162,77 +206,10 @@ class ArtikelEdukasi extends Model
             : $this->tanggal_publikasi->format('d-m-Y');
     }
 
-    /** Ringkasan yang ditulis pengelola, atau potongan awal isi bila ringkasan kosong. */
-    public function ringkasanTampil(int $batas = 140): string
+    /** Tampilan isi (ringkasan, waktu baca, bagian) dipisahkan ke kelas IsiArtikel. */
+    public function isiArtikel(): IsiArtikel
     {
-        if (filled($this->ringkasan)) {
-            return Str::limit($this->ringkasan, $batas);
-        }
-
-        $polos = preg_replace('/^\s*(##\s+|[-*]\s+)/m', '', (string) $this->isi);
-
-        return Str::limit(trim(preg_replace('/\s+/', ' ', $polos)), $batas);
-    }
-
-    /** Perkiraan waktu baca dalam menit (minimal 1). */
-    public function waktuBaca(): int
-    {
-        $jumlahKata = str_word_count(strip_tags((string) $this->isi), 0, '0123456789');
-
-        return max(1, (int) ceil($jumlahKata / self::KATA_PER_MENIT));
-    }
-
-    /**
-     * Memecah isi menjadi bagian-bagian terstruktur agar aman ditampilkan tanpa HTML mentah:
-     *   - baris "## Judul"   => ['tipe' => 'judul', 'teks' => ...]
-     *   - baris "- butir"    => ['tipe' => 'daftar', 'butir' => [...]]
-     *   - teks lainnya       => ['tipe' => 'paragraf', 'teks' => ...]
-     * Baris kosong memisahkan paragraf. Semua teks tetap harus di-escape saat dicetak.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    public function bagian(): array
-    {
-        $hasil = [];
-        $paragraf = [];
-        $butir = [];
-
-        $tutupParagraf = function () use (&$hasil, &$paragraf) {
-            if ($paragraf) {
-                $hasil[] = ['tipe' => 'paragraf', 'teks' => implode("\n", $paragraf)];
-                $paragraf = [];
-            }
-        };
-        $tutupDaftar = function () use (&$hasil, &$butir) {
-            if ($butir) {
-                $hasil[] = ['tipe' => 'daftar', 'butir' => $butir];
-                $butir = [];
-            }
-        };
-
-        foreach (preg_split('/\R/', trim((string) $this->isi)) as $baris) {
-            $baris = trim($baris);
-
-            if ($baris === '') {
-                $tutupParagraf();
-                $tutupDaftar();
-            } elseif (str_starts_with($baris, '## ')) {
-                $tutupParagraf();
-                $tutupDaftar();
-                $hasil[] = ['tipe' => 'judul', 'teks' => trim(substr($baris, 3))];
-            } elseif (preg_match('/^[-*]\s+(.+)$/', $baris, $cocok)) {
-                $tutupParagraf();
-                $butir[] = $cocok[1];
-            } else {
-                $tutupDaftar();
-                $paragraf[] = $baris;
-            }
-        }
-
-        $tutupParagraf();
-        $tutupDaftar();
-
-        return $hasil;
+        return new IsiArtikel((string) $this->isi, $this->ringkasan);
     }
 
     /** Artikel terbit lain pada kategori yang sama (untuk bagian "Artikel Terkait"). */
