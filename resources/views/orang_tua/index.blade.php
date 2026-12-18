@@ -30,6 +30,7 @@
                     <td>{{ $o->no_hp ?? '-' }}</td>
                     <td><span class="pk-badge teal"><i class="bi bi-emoji-smile"></i> {{ $o->balita_count }}</span></td>
                     <td class="text-end text-nowrap">
+                        <a href="{{ route('orang-tua.show', $o) }}" class="btn btn-sm btn-outline-secondary btn-icon" title="Detail" aria-label="Detail"><i class="bi bi-eye"></i></a>
                         <a href="{{ route('orang-tua.edit', $o) }}" class="btn btn-sm btn-outline-primary btn-icon" title="Ubah"><i class="bi bi-pencil"></i></a>
                         <form action="{{ route('orang-tua.destroy', $o) }}" method="POST" class="d-inline"
                               onsubmit="return confirm('Hapus data ini?')">
