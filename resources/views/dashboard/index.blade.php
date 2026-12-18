@@ -6,14 +6,14 @@
     <div style="position:relative;z-index:1">
         <span class="pk-badge" style="background:rgba(255,255,255,.2);color:#fff"><i class="bi bi-stars"></i> {{ $judul }}</span>
         <h3 class="mt-3 mb-1">Halo, {{ auth()->user()->nama }}!</h3>
-        <p class="mb-0 opacity-75">Selamat datang di PosyanduKu. Ringkasan dashboard akan hadir di Sprint 2.</p>
+        <p class="mb-0 opacity-75">Selamat datang di PosyanduKu. Pantau kesehatan balita dan informasi posyandu terbaru.</p>
     </div>
 </div>
 
-<x-pengumuman-terbaru />
-<x-stok-peringatan />
-
 @if ($staf)
+    <x-pengumuman-terbaru />
+    <x-stok-peringatan />
+
     <div class="row g-3">
         <div class="col-md-4">
             <a href="{{ route('balita.index') }}" class="card quick">
@@ -35,9 +35,7 @@
         </div>
     </div>
 @else
-    <div class="card"><div class="empty">
-        <i class="bi bi-heart-pulse"></i>
-        Informasi anak Anda akan tampil di sini pada pembaruan berikutnya.
-    </div></div>
+    <x-ortu-anak />
+    <x-ortu-info />
 @endif
 @endsection
