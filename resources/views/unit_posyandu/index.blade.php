@@ -23,6 +23,7 @@
                     <td class="text-muted">{{ $u->alamat }}</td>
                     <td><span class="pk-badge warm"><i class="bi bi-emoji-smile"></i> {{ $u->balita_count }}</span></td>
                     <td class="text-end text-nowrap">
+                        <a href="{{ route('unit-posyandu.show', $u) }}" class="btn btn-sm btn-outline-secondary btn-icon" title="Detail" aria-label="Detail"><i class="bi bi-eye"></i></a>
                         <a href="{{ route('unit-posyandu.edit', $u) }}" class="btn btn-sm btn-outline-primary btn-icon" title="Ubah"><i class="bi bi-pencil"></i></a>
                         <form action="{{ route('unit-posyandu.destroy', $u) }}" method="POST" class="d-inline"
                               onsubmit="return confirm('Hapus unit posyandu ini?')">

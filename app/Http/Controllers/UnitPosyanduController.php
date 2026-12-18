@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\UnitPosyandu;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class UnitPosyanduController extends Controller
 {
@@ -24,6 +25,17 @@ class UnitPosyanduController extends Controller
         UnitPosyandu::create($this->validasi($request));
 
         return redirect()->route('unit-posyandu.index')->with('success', 'Unit posyandu berhasil ditambahkan.');
+    }
+
+    public function show(UnitPosyandu $unitPosyandu)
+    {
+        $unitPosyandu->loadMissing('balita');
+
+        if (Schema::hasTable('kader')) {
+            $unitPosyandu->loadMissing('kader');
+        }
+
+        return view('unit_posyandu.show', ['unit' => $unitPosyandu]);
     }
 
     public function edit(UnitPosyandu $unitPosyandu)
