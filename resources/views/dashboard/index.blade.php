@@ -12,6 +12,7 @@
 
 <x-pengumuman-terbaru />
 <x-stok-peringatan />
+<x-artikel-terbaru />
 
 @if ($staf)
     <div class="row g-3">
