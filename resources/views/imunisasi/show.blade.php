@@ -18,4 +18,37 @@
         </dl>
     </div>
 </div>
+
+<div class="card mt-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-exclamation-triangle"></i> Catatan KIPI Terkait ({{ $imunisasi->kipi->count() }})</span>
+        <a href="{{ route('kipi.create', ['balita' => $imunisasi->id_balita]) }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-plus-lg"></i> Catat KIPI
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr><th>Tgl. Kejadian</th><th>Jenis Reaksi</th><th>Keparahan</th><th>Tindak Lanjut</th><th class="text-end">Aksi</th></tr>
+            </thead>
+            <tbody>
+            @forelse ($imunisasi->kipi as $k)
+                <tr>
+                    <td class="text-nowrap">{{ $k->tanggal_kejadian->format('d-m-Y') }}</td>
+                    <td>{{ $k->jenis_reaksi }}</td>
+                    <td><span class="{{ $k->badgeClass() }}">{{ $k->labelKeparahan() }}</span></td>
+                    <td class="text-muted small">{{ \Illuminate\Support\Str::limit($k->tindak_lanjut, 70) }}</td>
+                    <td class="text-end">
+                        <a href="{{ route('kipi.show', $k) }}" class="btn btn-sm btn-outline-secondary btn-icon" title="Detail KIPI">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="5"><div class="empty py-3"><i class="bi bi-check-circle"></i>Tidak ada kejadian ikutan pasca imunisasi pada catatan ini.</div></td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
 @endsection
