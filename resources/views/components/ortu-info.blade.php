@@ -39,7 +39,7 @@
                     <li class="list-group-item">
                         <div class="empty py-3">
                             <i class="bi bi-journal-text"></i>
-                            Belum ada artikel edukasi yang dipublikasikan.
+                            Belum ada artikel edukasi.
                         </div>
                     </li>
                 @endforelse

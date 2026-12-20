@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\ArtikelEdukasi;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Data contoh artikel edukasi untuk demo (PBI-06).
@@ -17,6 +18,10 @@ class ArtikelEdukasiSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! Schema::hasTable('artikel_edukasi')) {
+            return;
+        }
+
         if (ArtikelEdukasi::exists()) {
             $this->command?->info('Artikel edukasi sudah ada, dilewati.');
 

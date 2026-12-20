@@ -7,7 +7,9 @@ use App\Models\JadwalImunisasi;
 use App\Models\OrangTua;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\Component;
 
 /**
@@ -27,33 +29,43 @@ class OrtuAnak extends Component
     private function muatDataAnak(): Collection
     {
         $userId = auth()->id();
-        if (! $userId) {
+        if (! $userId || ! Schema::hasTable('orang_tua') || ! Schema::hasTable('balita')) {
             return collect();
         }
 
-        $orangTua = OrangTua::where('id_user', $userId)
-            ->with(['balita' => fn ($q) => $q->orderBy('nama')])
-            ->first();
-
-        if (! $orangTua || $orangTua->balita->isEmpty()) {
-            return collect();
-        }
-
-        return $orangTua->balita->map(function (Balita $balita) {
-            JadwalImunisasi::tandaiTerlewat($balita->id);
-
-            $jadwalBerikutnya = $balita->jadwalImunisasi()
-                ->with('vaksin')
-                ->where('status', 'terjadwal')
-                ->orderBy('tanggal_jadwal')
+        try {
+            $orangTua = OrangTua::where('id_user', $userId)
+                ->with(['balita' => fn ($q) => $q->orderBy('nama')])
                 ->first();
 
-            return [
-                'balita' => $balita,
-                'usia_singkat' => $this->usiaSingkat($balita->tanggal_lahir),
-                'jadwal_berikutnya' => $jadwalBerikutnya,
-            ];
-        });
+            if (! $orangTua || $orangTua->balita->isEmpty()) {
+                return collect();
+            }
+
+            $adaJadwal = Schema::hasTable('jadwal_imunisasi') && Schema::hasTable('vaksin');
+
+            return $orangTua->balita->map(function (Balita $balita) use ($adaJadwal) {
+                $jadwalBerikutnya = null;
+
+                if ($adaJadwal) {
+                    JadwalImunisasi::tandaiTerlewat($balita->id);
+
+                    $jadwalBerikutnya = $balita->jadwalImunisasi()
+                        ->with('vaksin')
+                        ->where('status', 'terjadwal')
+                        ->orderBy('tanggal_jadwal')
+                        ->first();
+                }
+
+                return [
+                    'balita' => $balita,
+                    'usia_singkat' => $this->usiaSingkat($balita->tanggal_lahir),
+                    'jadwal_berikutnya' => $jadwalBerikutnya,
+                ];
+            });
+        } catch (QueryException) {
+            return collect();
+        }
     }
 
     private function usiaSingkat(?Carbon $tanggalLahir): string

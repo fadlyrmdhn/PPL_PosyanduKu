@@ -9,7 +9,7 @@
         @csrf @method('DELETE')
         <button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Hapus</button>
     </form>
-    <a href="{{ route('ibu-hamil.index') }}" class="btn btn-light border"><i class="bi bi-arrow-left"></i> Kembali</a>
+    <x-back-button :href="route('ibu-hamil.index')" />
 </x-page-head>
 
 <div class="card mb-3"><div class="card-body p-4 d-flex align-items-center gap-3 flex-wrap">

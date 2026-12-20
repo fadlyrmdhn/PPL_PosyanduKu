@@ -3,6 +3,7 @@
 namespace App\View\Components;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\Component;
@@ -27,11 +28,16 @@ class OrtuInfo extends Component
             return collect();
         }
 
-        return $kelasArtikel::query()
-            ->where('status', 'dipublikasikan')
-            ->orderByDesc('tanggal_publikasi')
-            ->orderByDesc('id')
-            ->limit(3)
-            ->get();
+        try {
+            return $kelasArtikel::query()
+                ->where('status', 'dipublikasikan')
+                ->orderByRaw('tanggal_publikasi IS NULL DESC')
+                ->orderByDesc('tanggal_publikasi')
+                ->orderByDesc('id')
+                ->limit(3)
+                ->get();
+        } catch (QueryException) {
+            return collect();
+        }
     }
 }

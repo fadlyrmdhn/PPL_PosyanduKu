@@ -124,7 +124,7 @@ class LaporanBulananController extends Controller
         $validated = $request->validate([
             'id_unit' => [
                 'required',
-                'exists:unit_posyandu,id_unit'
+                'exists:unit_posyandu,id'
             ],
             'bulan' => [
                 'required',

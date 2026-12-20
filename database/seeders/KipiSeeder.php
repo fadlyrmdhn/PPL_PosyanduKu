@@ -6,6 +6,7 @@ use App\Models\Imunisasi;
 use App\Models\Kipi;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Seeder contoh catatan KIPI untuk demo PBI-12.
@@ -15,6 +16,10 @@ class KipiSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! Schema::hasTable('kipi') || ! Schema::hasTable('imunisasi')) {
+            return;
+        }
+
         if (Kipi::exists()) {
             $this->command?->info('Data KIPI sudah ada, dilewati.');
 

@@ -8,7 +8,7 @@
         @csrf @method('DELETE')
         <button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Hapus</button>
     </form>
-    <a href="{{ route('kipi.index') }}" class="btn btn-light border"><i class="bi bi-arrow-left"></i> Kembali</a>
+    <x-back-button :href="route('kipi.index')" />
 </x-page-head>
 
 @if ($kipi->butuhRujukan())

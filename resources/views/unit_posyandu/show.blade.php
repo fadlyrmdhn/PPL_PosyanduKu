@@ -3,7 +3,7 @@
 @section('content')
 <x-page-head title="Detail Unit Posyandu">
     <a href="{{ route('unit-posyandu.edit', $unit) }}" class="btn btn-success"><i class="bi bi-pencil"></i> Ubah</a>
-    <a href="{{ route('unit-posyandu.index') }}" class="btn btn-light border"><i class="bi bi-arrow-left"></i> Kembali</a>
+    <x-back-button :href="route('unit-posyandu.index')" />
 </x-page-head>
 
 <div class="card mb-3"><div class="card-body p-4 d-flex align-items-center gap-3 flex-wrap">
