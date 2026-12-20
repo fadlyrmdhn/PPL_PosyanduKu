@@ -10,9 +10,7 @@
     </div>
 </div>
 
-@if ($staf)
-    <x-pengumuman-terbaru />
-    <x-stok-peringatan />
+
 @if ($staf)
     <x-pengumuman-terbaru />
     <x-stok-peringatan />
