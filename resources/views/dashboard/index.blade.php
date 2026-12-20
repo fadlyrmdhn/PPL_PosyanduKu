@@ -13,6 +13,12 @@
 @if ($staf)
     <x-pengumuman-terbaru />
     <x-stok-peringatan />
+@if ($staf)
+    <x-pengumuman-terbaru />
+    <x-stok-peringatan />
+    <x-artikel-terbaru />
+
+
 
     <div class="row g-3">
         <div class="col-md-4">
