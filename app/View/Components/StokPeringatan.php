@@ -16,10 +16,6 @@ class StokPeringatan extends Component
 
     public function render(): View
     {
-        return view('components.stok-peringatan', [
-            'menipis' => StokVitaminObat::menipis()->count(),
-            'mendekati' => StokVitaminObat::mendekatiKedaluwarsa()->count(),
-            'kedaluwarsa' => StokVitaminObat::kedaluwarsa()->count(),
-        ]);
+        return view('components.stok-peringatan', StokVitaminObat::ringkasanPeringatan());
     }
 }
