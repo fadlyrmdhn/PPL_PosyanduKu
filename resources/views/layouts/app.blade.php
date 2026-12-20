@@ -59,6 +59,7 @@
                 @foreach (glob(resource_path('views/layouts/menu/*.blade.php')) as $menu)
                     @include('layouts.menu.'.basename($menu, '.blade.php'))
                 @endforeach
+                @include('layouts.partials.sidebar-users')
             </ul>
         </nav>
 
