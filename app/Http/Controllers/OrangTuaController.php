@@ -38,6 +38,13 @@ class OrangTuaController extends Controller
         return redirect()->route('orang-tua.index')->with('success', 'Data orang tua/wali berhasil ditambahkan.');
     }
 
+    public function show(OrangTua $orangTua)
+    {
+        $orangTua->loadMissing(['user', 'balita.unitPosyandu']);
+
+        return view('orang_tua.show', compact('orangTua'));
+    }
+
     public function edit(OrangTua $orangTua)
     {
         $orangTua->load('balita');
