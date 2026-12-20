@@ -2,9 +2,7 @@
 @section('title', 'Rekap Data KIPI')
 @section('content')
 <x-page-head title="Rekap Data KIPI" subtitle="Ringkasan kejadian ikutan pasca imunisasi per jenis vaksin dan tingkat keparahan.">
-    <a href="{{ route('kipi.index') }}" class="btn btn-light border">
-        <i class="bi bi-arrow-left"></i> Kembali ke Daftar
-    </a>
+    <x-back-button :href="route('kipi.index')" label="Kembali ke Daftar" />
 </x-page-head>
 
 <form method="GET" action="{{ route('kipi.rekap') }}" class="filter-bar row g-2 mb-4">

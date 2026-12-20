@@ -30,10 +30,7 @@
         <i class="bi bi-pencil"></i> Ubah
     </a>
 
-    <a href="{{ route('laporan-bulanan.index') }}"
-       class="btn btn-outline-secondary">
-        Kembali
-    </a>
+    <x-back-button :href="route('laporan-bulanan.index')" />
 </x-page-head>
 
 <div class="card p-4">

@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Tambah Balita')
 @section('content')
-<x-page-head title="Tambah Balita" subtitle="Lengkapi identitas, riwayat kelahiran, dan orang tua/wali." />
+<x-page-head title="Tambah Balita" subtitle="Lengkapi identitas, riwayat kelahiran, dan orang tua/wali.">
+    <x-back-button :href="route('balita.index')" />
+</x-page-head>
 <div class="card"><div class="card-body p-4">
     <form action="{{ route('balita.store') }}" method="POST">
         @csrf
