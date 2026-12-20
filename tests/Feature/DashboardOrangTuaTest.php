@@ -184,12 +184,14 @@ class DashboardOrangTuaTest extends TestCase
         DB::table('artikel_edukasi')->insert([
             [
                 'judul' => 'Artikel Draft Rahasia',
+                'isi' => 'Isi contoh artikel.',
                 'kategori' => 'imunisasi',
                 'status' => 'draft',
                 'tanggal_publikasi' => null,
             ],
             [
                 'judul' => 'Artikel Terlama',
+                'isi' => 'Isi contoh artikel.',
                 'kategori' => 'gizi',
                 'status' => 'dipublikasikan',
                 'tanggal_publikasi' => now()->subDays(10),
