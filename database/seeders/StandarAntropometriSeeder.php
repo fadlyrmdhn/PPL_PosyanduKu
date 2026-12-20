@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Seeder data standar antropometri WHO 2006.
@@ -16,7 +17,13 @@ class StandarAntropometriSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::table('standar_antropometri')->truncate();
+        if (! Schema::hasTable('standar_antropometri')) {
+            return;
+        }
+
+        if (DB::table('standar_antropometri')->exists()) {
+            return;
+        }
 
         $rows = [];
 

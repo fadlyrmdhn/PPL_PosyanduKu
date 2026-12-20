@@ -4,11 +4,16 @@ namespace Database\Seeders;
 
 use App\Models\StokVitaminObat;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class StokVitaminObatSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! Schema::hasTable('stok_vitamin_obat')) {
+            return;
+        }
+
         $hari = StokVitaminObat::hariIni();
 
         $contoh = [
@@ -19,14 +24,16 @@ class StokVitaminObatSeeder extends Seeder
         ];
 
         foreach ($contoh as [$nama, $jenis, $jumlah, $satuan, $kedaluwarsa, $minimum]) {
-            StokVitaminObat::create([
-                'nama' => $nama,
-                'jenis' => $jenis,
-                'jumlah' => $jumlah,
-                'satuan' => $satuan,
-                'tanggal_kedaluwarsa' => $kedaluwarsa->toDateString(),
-                'stok_minimum' => $minimum,
-            ]);
+            StokVitaminObat::firstOrCreate(
+                ['nama' => $nama],
+                [
+                    'jenis' => $jenis,
+                    'jumlah' => $jumlah,
+                    'satuan' => $satuan,
+                    'tanggal_kedaluwarsa' => $kedaluwarsa->toDateString(),
+                    'stok_minimum' => $minimum,
+                ]
+            );
         }
     }
 }

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Vaksin;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class VaksinSeeder extends Seeder
 {
@@ -12,6 +13,9 @@ class VaksinSeeder extends Seeder
      */
     public function run(): void
     {
+        if (! Schema::hasTable('vaksin')) {
+            return;
+        }
         $vaksin = [
             // Hepatitis B
             ['nama_vaksin' => 'Hepatitis B 1',    'usia_pemberian_bulan' => 0,  'dosis_ke' => 1, 'jumlah_dosis' => '0,5 ml', 'keterangan' => 'Diberikan dalam 24 jam setelah lahir'],
