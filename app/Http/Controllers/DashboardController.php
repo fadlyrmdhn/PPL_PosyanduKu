@@ -2,21 +2,34 @@
 
 namespace App\Http\Controllers;
 
-/** Halaman awal per peran (placeholder, isi dashboard di Sprint 2). */
+use App\Services\DashboardDataService;
+
+/** Halaman awal per peran dengan agregasi dinamis aman lintas-PBI. */
 class DashboardController extends Controller
 {
+    public function __construct(private DashboardDataService $dashboardData) {}
+
     public function admin()
     {
-        return view('dashboard.index', ['judul' => 'Beranda Admin']);
+        return view('dashboard.index', [
+            'judul' => 'Beranda Admin',
+            'data' => $this->dashboardData->forAdmin(),
+        ]);
     }
 
     public function kader()
     {
-        return view('dashboard.index', ['judul' => 'Beranda Kader']);
+        return view('dashboard.index', [
+            'judul' => 'Beranda Kader',
+            'data' => $this->dashboardData->forKader(),
+        ]);
     }
 
     public function orangTua()
     {
-        return view('dashboard.index', ['judul' => 'Beranda Orang Tua']);
+        return view('dashboard.index', [
+            'judul' => 'Beranda Orang Tua',
+            'data' => $this->dashboardData->forOrangTua(auth()->id()),
+        ]);
     }
 }

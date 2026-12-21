@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Tambah Unit Posyandu')
 @section('content')
-<x-page-head title="Tambah Unit Posyandu" subtitle="Isi data pos pelayanan baru." />
+<x-page-head title="Tambah Unit Posyandu" subtitle="Isi data pos pelayanan baru.">
+    <x-back-button :href="route('unit-posyandu.index')" />
+</x-page-head>
 <div class="card"><div class="card-body p-4">
     <form action="{{ route('unit-posyandu.store') }}" method="POST">
         @csrf

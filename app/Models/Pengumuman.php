@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class Pengumuman extends Model
 {
@@ -15,6 +16,8 @@ class Pengumuman extends Model
     public const STATUS_DRAFT = 'draft';
     public const STATUS_DIPUBLIKASIKAN = 'dipublikasikan';
     public const STATUS = [self::STATUS_DRAFT, self::STATUS_DIPUBLIKASIKAN];
+
+    public const PER_HALAMAN = 10;
 
     protected $table = 'pengumuman';
 
@@ -67,8 +70,34 @@ class Pengumuman extends Model
     /** Terbaru di atas; draft yang belum bertanggal di paling atas agar Admin melihatnya. */
     public function scopeTerbaru(Builder $query): Builder
     {
-        return $query->orderByRaw('tanggal_terbit IS NULL DESC')
-            ->orderByDesc('tanggal_terbit')
-            ->orderByDesc('id');
+        return $query->orderByRaw('tanggal_terbit IS NULL DESC, tanggal_terbit DESC, id DESC');
+    }
+
+    /**
+     * Penyaringan daftar: non-Admin hanya melihat yang dipublikasikan, Admin boleh menyaring
+     * berdasarkan status. Pencarian pada judul dan isi. Nilai filter yang tidak dikenal diabaikan.
+     */
+    public function scopeTersaring(Builder $query, bool $isAdmin, mixed $status, mixed $kata): Builder
+    {
+        if (! $isAdmin) {
+            $query->dipublikasikan();
+        } elseif (in_array($status, self::STATUS, true)) {
+            $query->where('status', $status);
+        }
+
+        if (is_string($kata) && $kata !== '') {
+            $query->where(fn (Builder $w) => $w->where('judul', 'like', "%{$kata}%")->orWhere('isi', 'like', "%{$kata}%"));
+        }
+
+        return $query;
+    }
+
+    /** Daftar pengumuman terurut terbaru untuk halaman index (Hide Delegate dari controller). */
+    public static function daftar(bool $isAdmin, mixed $status, mixed $kata): LengthAwarePaginator
+    {
+        return static::with('pembuat')
+            ->tersaring($isAdmin, $status, $kata)
+            ->terbaru()
+            ->paginate(self::PER_HALAMAN);
     }
 }

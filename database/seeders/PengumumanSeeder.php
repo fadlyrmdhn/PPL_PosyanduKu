@@ -5,11 +5,16 @@ namespace Database\Seeders;
 use App\Models\Pengumuman;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class PengumumanSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! Schema::hasTable('pengumuman')) {
+            return;
+        }
+
         $admin = User::where('role', 'admin')->first();
 
         $contoh = [
@@ -19,13 +24,15 @@ class PengumumanSeeder extends Seeder
         ];
 
         foreach ($contoh as [$judul, $isi, $status, $tanggal]) {
-            Pengumuman::create([
-                'id_user' => $admin?->id,
-                'judul' => $judul,
-                'isi' => $isi,
-                'status' => $status,
-                'tanggal_terbit' => $tanggal,
-            ]);
+            Pengumuman::firstOrCreate(
+                ['judul' => $judul],
+                [
+                    'id_user' => $admin?->id,
+                    'isi' => $isi,
+                    'status' => $status,
+                    'tanggal_terbit' => $tanggal,
+                ]
+            );
         }
     }
 }

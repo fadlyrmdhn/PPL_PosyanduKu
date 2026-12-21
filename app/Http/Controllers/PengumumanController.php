@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PengumumanRequest;
 use App\Models\Pengumuman;
 use Illuminate\Http\Request;
 
@@ -11,16 +12,7 @@ class PengumumanController extends Controller
     {
         $isAdmin = $this->adalahAdmin($request);
 
-        $pengumuman = Pengumuman::with('pembuat')
-            // Kader dan Orang Tua hanya melihat yang sudah dipublikasikan.
-            ->when(! $isAdmin, fn ($query) => $query->dipublikasikan())
-            ->when($isAdmin && in_array($request->status, Pengumuman::STATUS, true), fn ($query) => $query->where('status', $request->status))
-            ->when($request->q, function ($query, $q) {
-                $query->where(fn ($w) => $w->where('judul', 'like', "%{$q}%")->orWhere('isi', 'like', "%{$q}%"));
-            })
-            ->terbaru()
-            ->paginate(10)
-            ->withQueryString();
+        $pengumuman = Pengumuman::daftar($isAdmin, $request->status, $request->q)->withQueryString();
 
         return view('pengumuman.index', compact('pengumuman', 'isAdmin'));
     }
@@ -41,9 +33,9 @@ class PengumumanController extends Controller
         return view('pengumuman.create', ['pengumuman' => new Pengumuman(['status' => Pengumuman::STATUS_DRAFT])]);
     }
 
-    public function store(Request $request)
+    public function store(PengumumanRequest $request)
     {
-        $data = $this->siapkan($request->validate($this->rules(), $this->pesan()));
+        $data = $this->siapkan($request->validated());
         $data['id_user'] = $request->user()->id;
 
         Pengumuman::create($data);
@@ -56,9 +48,9 @@ class PengumumanController extends Controller
         return view('pengumuman.edit', compact('pengumuman'));
     }
 
-    public function update(Request $request, Pengumuman $pengumuman)
+    public function update(PengumumanRequest $request, Pengumuman $pengumuman)
     {
-        $pengumuman->update($this->siapkan($request->validate($this->rules(), $this->pesan())));
+        $pengumuman->update($this->siapkan($request->validated()));
 
         return redirect()->route('pengumuman.index')->with('success', 'Data pengumuman berhasil diperbarui.');
     }
@@ -95,28 +87,5 @@ class PengumumanController extends Controller
         }
 
         return $data;
-    }
-
-    private function rules(): array
-    {
-        return [
-            'judul' => ['required', 'string', 'max:150'],
-            'isi' => ['required', 'string', 'max:10000'],
-            'tanggal_terbit' => ['nullable', 'date'],
-            'status' => ['required', 'in:'.implode(',', Pengumuman::STATUS)],
-        ];
-    }
-
-    private function pesan(): array
-    {
-        return [
-            'judul.required' => 'Judul pengumuman wajib diisi.',
-            'judul.max' => 'Judul pengumuman maksimal 150 karakter.',
-            'isi.required' => 'Isi pengumuman wajib diisi.',
-            'isi.max' => 'Isi pengumuman maksimal 10.000 karakter.',
-            'tanggal_terbit.date' => 'Tanggal terbit tidak valid.',
-            'status.required' => 'Status pengumuman wajib dipilih.',
-            'status.in' => 'Status pengumuman tidak valid.',
-        ];
     }
 }

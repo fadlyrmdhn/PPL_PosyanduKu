@@ -4,7 +4,7 @@
 @php $kelas = $balita->jenis_kelamin === 'L' ? 'boy' : 'girl'; @endphp
 <x-page-head title="Detail Balita">
     <a href="{{ route('balita.edit', $balita) }}" class="btn btn-success"><i class="bi bi-pencil"></i> Ubah</a>
-    <a href="{{ route('balita.index') }}" class="btn btn-light border"><i class="bi bi-arrow-left"></i> Kembali</a>
+    <x-back-button :href="route('balita.index')" />
 </x-page-head>
 
 <div class="card mb-3"><div class="card-body p-4 d-flex align-items-center gap-3 flex-wrap">

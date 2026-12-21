@@ -4,7 +4,7 @@
 @php $kelas = $balita->jenis_kelamin === 'L' ? 'boy' : 'girl'; @endphp
 
 <x-page-head title="Imunisasi {{ $balita->nama }}">
-    <a href="{{ route('anak.index') }}" class="btn btn-light border"><i class="bi bi-arrow-left"></i> Kembali</a>
+    <x-back-button :href="route('anak.index')" />
 </x-page-head>
 
 {{-- Jadwal berikutnya --}}
